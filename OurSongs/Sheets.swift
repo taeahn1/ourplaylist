@@ -5,7 +5,10 @@ import SwiftUI
 struct SongSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     let song: Song
+    var onPlay: () -> Void = {}
+    var onEditNote: () -> Void = {}
     @State private var burst = 0
 
     private var current: Song { store.songs.first { $0.id == song.id } ?? song }
@@ -37,6 +40,14 @@ struct SongSheet: View {
                     Text("added this").font(.ds(14, .medium)).foregroundStyle(DS.text3)
                 }
                 .padding(.top, 14)
+            }
+
+            if current.addedByID == store.myID || current.addedByID.isEmpty {
+                Button { dismiss(); onEditNote() } label: {
+                    Label(current.note.isEmpty ? "Add a note" : "Edit note", systemImage: "square.and.pencil")
+                        .font(.ds(13, .semibold)).foregroundStyle(DS.text3)
+                }
+                .padding(.top, 8)
             }
 
             let likers = store.likes(for: current).map(\.emoji)
@@ -71,7 +82,7 @@ struct SongSheet: View {
                 .animation(DS.spring, value: store.likeCount(current))
                 .accessibilityIdentifier("heart")
 
-                PrimaryButton(title: "Play in \(store.myApp.name)") { openURL(current.url(for: store.myApp)) }
+                PrimaryButton(title: "Play") { dismiss(); onPlay() }
             }
             .padding(.horizontal, 20)
 
@@ -198,8 +209,7 @@ struct InviteSheet: View {
         .background(DS.bg)
         .task {
             do { url = try await store.inviteURL(for: space) }
-            catch { self.error = space.isOwner ? String(localized: "Couldn’t create a link. Check that iCloud is on.") + "
-(\(error.localizedDescription))"
+            catch { self.error = space.isOwner ? String(localized: "Couldn’t create a link. Check that iCloud is on.") + "\n(\(error.localizedDescription))"
                                                : String(localized: "Only the person who made this group can invite.") }
         }
     }

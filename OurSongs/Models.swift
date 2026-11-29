@@ -72,6 +72,7 @@ struct Song: Identifiable, Hashable {
     var note: String = ""
     var addedAt: Date = .now
     var hearts: Int = 0
+    var position: Double = 0
 
     private var query: String {
         "\(title) \(artist)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""

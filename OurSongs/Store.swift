@@ -62,7 +62,9 @@ final class Store {
         playlists.filter { $0.spaceID == space.id }.sorted { $0.createdAt > $1.createdAt }
     }
     func songs(in playlist: Playlist) -> [Song] {
-        songs.filter { $0.playlistID == playlist.id }.sorted { $0.addedAt > $1.addedAt }
+        songs.filter { $0.playlistID == playlist.id }.sorted {
+            $0.position != $1.position ? $0.position < $1.position : $0.addedAt > $1.addedAt
+        }
     }
     func space(of playlist: Playlist) -> Space? { spaces.first { $0.id == playlist.spaceID } }
     func members(of space: Space) -> [String] {
@@ -249,6 +251,7 @@ final class Store {
         s.playlistID = playlist.id
         if !keepAuthor || s.addedBy.isEmpty { s.addedBy = myEmoji; s.addedByID = myID }
         s.addedAt = .now
+        s.position = (songs(in: playlist).first?.position ?? 0) - 1   // newest on top
         songs.append(s)
         lastPlaylistID = playlist.id
         let n = songs(in: playlist).count
@@ -278,6 +281,42 @@ final class Store {
         songs[i].hearts += 1
         guard !demo, let space = spaceOf(song), let zoneID = space.zoneID else { return }
         await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
+    }
+
+    /// Move a song to another playlist (same or different group).
+    func move(_ song: Song, to target: Playlist) async {
+        guard target.id != song.playlistID else { return }
+        if space(of: target)?.id == spaceOf(song)?.id, let i = songs.firstIndex(where: { $0.id == song.id }) {
+            songs[i].playlistID = target.id
+            songs[i].position = (songs(in: target).first?.position ?? 0) - 1
+            guard !demo, let space = space(of: target), let zoneID = space.zoneID else { return }
+            await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
+        } else {
+            await add(song, to: target, keepAuthor: true, celebrate: false)
+            await remove(song)
+        }
+        banner = String(localized: "Moved to \(target.name)")
+    }
+
+    func updateNote(_ song: Song, note: String) async {
+        guard let i = songs.firstIndex(where: { $0.id == song.id }) else { return }
+        songs[i].note = note
+        guard !demo, let space = spaceOf(songs[i]), let zoneID = space.zoneID else { return }
+        await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
+    }
+
+    /// Drag-to-reorder: rewrite positions 0,1,2… for the playlist.
+    func reorder(_ playlist: Playlist, from: IndexSet, to: Int) async {
+        var list = songs(in: playlist)
+        list.move(fromOffsets: from, toOffset: to)
+        var changed: [Song] = []
+        for (n, s) in list.enumerated() {
+            guard let i = songs.firstIndex(where: { $0.id == s.id }), songs[i].position != Double(n) else { continue }
+            songs[i].position = Double(n)
+            changed.append(songs[i])
+        }
+        guard !demo, let space = space(of: playlist), let zoneID = space.zoneID, !changed.isEmpty else { return }
+        _ = try? await db(for: space).modifyRecords(saving: changed.map { record(for: $0, zoneID: zoneID) }, deleting: [], savePolicy: .allKeys)
     }
 
     func contains(_ song: Song, in playlist: Playlist) -> Bool {
@@ -356,6 +395,7 @@ final class Store {
         r["note"] = s.note
         r["addedAt"] = s.addedAt
         r["hearts"] = s.hearts
+        r["position"] = s.position
         return r
     }
 
@@ -367,6 +407,7 @@ final class Store {
                     appleMusicID: r["appleMusicID"] as? String, isrc: r["isrc"] as? String,
                     youtubeVideoID: r["youtubeVideoID"] as? String,
                     addedBy: r["addedBy"] as? String ?? "💕", addedByID: r["addedByID"] as? String ?? "", note: r["note"] as? String ?? "",
-                    addedAt: r["addedAt"] as? Date ?? .now, hearts: r["hearts"] as? Int ?? 0)
+                    addedAt: r["addedAt"] as? Date ?? .now, hearts: r["hearts"] as? Int ?? 0,
+                    position: r["position"] as? Double ?? 0)
     }
 }

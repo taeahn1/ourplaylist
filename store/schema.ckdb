@@ -63,6 +63,7 @@ DEFINE SCHEMA
         isrc            STRING,
         note            STRING,
         playlist        STRING,
+        position        DOUBLE,
         title           STRING,
         youtubeVideoID  STRING,
         GRANT WRITE TO "_creator",

@@ -16,6 +16,7 @@ struct SharelistApp: App {
                 .frame(maxWidth: .infinity)
                 .background(DS.bg.ignoresSafeArea())
                 .environment(store)
+                .environment(Player.shared)
                 .tint(DS.accent)
                 .preferredColorScheme(.light)
                 .onChange(of: phase) { _, p in if p == .active { Task { await store.load() } } }
