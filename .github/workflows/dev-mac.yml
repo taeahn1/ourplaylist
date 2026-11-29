@@ -1,11 +1,15 @@
 name: dev-mac
-# Manually started macOS session with SSH (tmate) so Claude can build & screenshot interactively.
+# Manually started macOS session reachable over SSH via a Cloudflare quick tunnel.
+# Only the SSH keys registered on the workflow starter's GitHub account are accepted.
 on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: "Session length in minutes (max ~350)"
+        description: "Session length in minutes (max ~340)"
         default: "240"
+permissions:
+  contents: read
+  issues: write
 jobs:
   mac:
     runs-on: macos-15
@@ -14,18 +18,30 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tools
         run: |
-          brew install xcodegen
-          sudo xcode-select -s /Applications/Xcode_16.4.app || true
+          brew install xcodegen cloudflared
           xcodebuild -version
-          xcrun simctl list devices available | grep -i iphone | head -5
       - name: Boot simulator
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in d for x in d[k] if 'iPhone 16 Pro' == x['name']))")
-          echo "UDID=$UDID" >> $GITHUB_ENV
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in d for x in d[k] if x['name'].startswith('iPhone 16 Pro')))")
           xcrun simctl boot $UDID || true
-      - name: SSH session (only the workflow starter's GitHub SSH keys can connect)
-        uses: mxschmitt/action-tmate@v3
-        timeout-minutes: ${{ fromJSON(inputs.minutes) }}
-        with:
-          limit-access-to-actor: true
-          detached: false
+      - name: Start sshd + tunnel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          curl -fsSL https://github.com/${{ github.actor }}.keys > ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys
+          ssh-keygen -q -t ed25519 -N "" -f /tmp/hostkey
+          sudo /usr/sbin/sshd -p 2222 -h /tmp/hostkey \
+            -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+            -o AuthorizedKeysFile=$HOME/.ssh/authorized_keys -o PubkeyAuthentication=yes
+          nohup cloudflared tunnel --no-autoupdate --url ssh://localhost:2222 > /tmp/cf.log 2>&1 &
+          for i in $(seq 1 60); do
+            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/cf.log | head -1) && [ -n "$URL" ] && break
+            sleep 2
+          done
+          HOST=${URL#https://}
+          echo "HOST=$HOST"
+          gh issue create -R ${{ github.repository }} -t "dev-mac session ${{ github.run_id }}" -b "user=$(whoami) host=$HOST"
+      - name: Keep alive
+        run: sleep $(( ${{ inputs.minutes }} * 60 ))
