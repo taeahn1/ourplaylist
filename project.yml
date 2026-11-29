@@ -1,6 +1,6 @@
 name: OurSongs
 options:
-  bundleIdPrefix: com.ourplaylist
+  bundleIdPrefix: io.github.taeahn1
   deploymentTarget:
     iOS: "17.0"
 settings:
@@ -17,7 +17,7 @@ targets:
     info:
       path: OurSongs/Info.plist
       properties:
-        CFBundleDisplayName: 우리 노래
+        CFBundleDisplayName: Sharelist
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSAppleMusicUsageDescription: 우리 플레이리스트를 애플뮤직에 동기화하려고 사용해요.
@@ -25,11 +25,11 @@ targets:
     entitlements:
       path: OurSongs/OurSongs.entitlements
       properties:
-        com.apple.developer.icloud-container-identifiers: [iCloud.com.ourplaylist.OurSongs]
+        com.apple.developer.icloud-container-identifiers: [iCloud.io.github.taeahn1.sharelist]
         com.apple.developer.icloud-services: [CloudKit]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ourplaylist.OurSongs
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.taeahn1.sharelist
   OurSongsUITests:
     type: bundle.ui-testing
     platform: iOS

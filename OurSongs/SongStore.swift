@@ -15,7 +15,7 @@ final class SongStore {
     let demo: Bool
 
     @ObservationIgnored
-    private lazy var db = CKContainer(identifier: "iCloud.com.ourplaylist.OurSongs").publicCloudDatabase
+    private lazy var db = CKContainer(identifier: "iCloud.io.github.taeahn1.sharelist").publicCloudDatabase
 
     init() {
         let args = ProcessInfo.processInfo.arguments
