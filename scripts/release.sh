@@ -4,15 +4,27 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${TEAM_ID:?}"
+export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
 KEY=~/asc/AuthKey.p8
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 BUILD=$(date -u +%Y%m%d%H%M)
+
+# Unlocked keychain so xcodebuild can create/store signing certificates without prompts
+KC=~/Library/Keychains/build.keychain-db
+if [ ! -f "$KC" ]; then
+  security create-keychain -p build build.keychain
+fi
+security unlock-keychain -p build build.keychain
+security set-keychain-settings -lut 21600 build.keychain
+security list-keychains -d user -s build.keychain $(security list-keychains -d user | tr -d '"')
+security default-keychain -s build.keychain
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k build build.keychain >/dev/null 2>&1 || true
 
 xcodegen generate -q
 rm -rf /tmp/OurSongs.xcarchive /tmp/export
 xcodebuild archive -project OurSongs.xcodeproj -scheme OurSongs \
   -destination generic/platform=iOS -archivePath /tmp/OurSongs.xcarchive \
-  DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD" "${AUTH[@]}" -quiet
+  DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" "${AUTH[@]}" -quiet
 
 cat > /tmp/ExportOptions.plist <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

@@ -20,7 +20,9 @@ targets:
         CFBundleDisplayName: Sharelist
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSAppleMusicUsageDescription: 우리 플레이리스트를 애플뮤직에 동기화하려고 사용해요.
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSAppleMusicUsageDescription: Sharelist adds your shared playlists to your Apple Music library.
+        CKSharingSupported: true
         ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: OurSongs/OurSongs.entitlements
@@ -30,6 +32,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.taeahn1.sharelist
+        TARGETED_DEVICE_FAMILY: "1,2"
   OurSongsUITests:
     type: bundle.ui-testing
     platform: iOS

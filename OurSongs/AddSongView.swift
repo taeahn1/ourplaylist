@@ -1,8 +1,9 @@
 import SwiftUI
 
 struct AddSongView: View {
-    @Environment(SongStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    let playlist: Playlist
     let onAdded: (Song) -> Void
 
     @State private var query = ""
@@ -29,13 +30,13 @@ struct AddSongView: View {
 
     private var searchStep: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("어떤 노래를\n추가할까요?")
+            Text("What should\nwe add?")
                 .font(.ds(26, .bold)).foregroundStyle(DS.text).lineSpacing(4)
                 .padding(.horizontal, 24).padding(.top, 32).padding(.bottom, 20)
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").font(.ds(17, .semibold)).foregroundStyle(DS.text3)
-                TextField("노래, 가수 검색", text: $query)
+                TextField("Songs, artists", text: $query)
                     .font(.ds(17)).foregroundStyle(DS.text)
                     .focused($focused)
                     .submitLabel(.search)
@@ -60,7 +61,7 @@ struct AddSongView: View {
                         ForEach(0..<6, id: \.self) { _ in SkeletonRow() }
                     }
                     ForEach(Array(results.enumerated()), id: \.element.id) { i, song in
-                        let already = store.contains(appleMusicID: song.appleMusicID)
+                        let already = store.contains(song, in: playlist)
                         Button {
                             guard !already else { Haptic.error(); return }
                             Haptic.tap()
@@ -75,7 +76,7 @@ struct AddSongView: View {
                                 }
                                 Spacer()
                                 if already {
-                                    Text("추가됨").font(.ds(13, .semibold)).foregroundStyle(DS.text3)
+                                    Text("Added").font(.ds(13, .semibold)).foregroundStyle(DS.text3)
                                 } else {
                                     Image(systemName: "plus").font(.ds(15, .bold)).foregroundStyle(DS.accent)
                                         .frame(width: 32, height: 32)
@@ -127,10 +128,10 @@ struct AddSongView: View {
                         Text(song.artist).font(.ds(15)).foregroundStyle(DS.text3)
                     }
                 }
-                Text("이 노래에\n한마디 남길까요?")
+                Text("Leave a\nlittle note?")
                     .font(.ds(26, .bold)).foregroundStyle(DS.text).lineSpacing(4)
                 VStack(alignment: .leading, spacing: 8) {
-                    TextField("예: 처음 같이 들은 노래", text: $note)
+                    TextField("e.g. reminds me of you", text: $note)
                         .font(.ds(20, .medium)).foregroundStyle(DS.text)
                         .accessibilityIdentifier("noteField")
                     Rectangle().fill(DS.line).frame(height: 1)
@@ -141,11 +142,11 @@ struct AddSongView: View {
             Spacer()
 
             BottomCTA {
-                PrimaryButton(title: note.isEmpty ? "그냥 추가하기" : "추가하기") {
+                PrimaryButton(title: note.isEmpty ? "Add without a note" : "Add") {
                     var s = song
                     s.note = note.trimmingCharacters(in: .whitespaces)
                     Haptic.success()
-                    Task { await store.add(s) }
+                    Task { await store.add(s, to: playlist) }
                     onAdded(s)
                     dismiss()
                 }

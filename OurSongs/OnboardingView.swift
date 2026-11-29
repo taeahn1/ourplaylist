@@ -1,114 +1,214 @@
 import SwiftUI
 
-/// Two-step onboarding: pick who you are, then enter the shared code.
+/// Welcome → which app do you listen with → pick your emoji → who is this for.
 struct OnboardingView: View {
-    @Environment(SongStore.self) private var store
-    @State private var step = 0
-    @State private var emoji = "🐰"
-    @State private var code = ""
-    @FocusState private var focused: Bool
+    @Environment(Store.self) private var store
+    let onFinish: (Space, Playlist) -> Void
 
-    private let emojis = ["🐰", "🐻", "🐱", "🐶", "🦊", "🐥"]
+    @State private var step = 0
+    @State private var app: MusicApp = .apple
+    @State private var emoji = "🐰"
+    @State private var kind = 0
+    @State private var busy = false
+    @State private var appear = false
+
+    private let emojis = Characters.all
+    private let kinds: [(emoji: String, title: LocalizedStringKey, sub: LocalizedStringKey, name: String)] = [
+        ("💕", "My partner", "A playlist just for the two of you", "Us"),
+        ("👯", "Friends or family", "Up to 8 people, as many playlists as you like", "Friends"),
+        ("🎧", "Just me for now", "You can invite people anytime", "Mine"),
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Back
-            HStack {
-                if step == 1 {
-                    Button { withAnimation(DS.spring) { step = 0 } } label: {
-                        Image(systemName: "chevron.left").font(.ds(20, .semibold)).foregroundStyle(DS.text)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(PressableStyle(scale: 0.9))
-                    .transition(.opacity)
-                }
-                Spacer()
-            }
-            .frame(height: 44)
-            .padding(.horizontal, 8)
-
+            topBar
             ZStack(alignment: .topLeading) {
-                if step == 0 { whoStep.transition(.push(from: .trailing)) }
-                else { codeStep.transition(.push(from: .trailing)) }
+                switch step {
+                case 0: welcome.transition(.opacity)
+                case 1: appStep.transition(.push(from: .trailing))
+                case 2: emojiStep.transition(.push(from: .trailing))
+                default: kindStep.transition(.push(from: .trailing))
+                }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 20)
-
-            Spacer()
-
+            .padding(.top, 12)
+            Spacer(minLength: 0)
             BottomCTA {
-                if step == 0 {
-                    PrimaryButton(title: "다음") {
-                        withAnimation(DS.spring) { step = 1 }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { focused = true }
+                PrimaryButton(title: step == 0 ? "Get started" : step == 3 ? "Start" : "Next", loading: busy) { next() }
+                    .accessibilityIdentifier("onboardingNext")
+            }
+        }
+        .background(DS.bg)
+        .onAppear { withAnimation(DS.spring.delay(0.1)) { appear = true } }
+    }
+
+    private var topBar: some View {
+        HStack {
+            if step > 0 {
+                Button { withAnimation(DS.spring) { step -= 1 } } label: {
+                    Image(systemName: "chevron.left").font(.ds(20, .semibold)).foregroundStyle(DS.text)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(PressableStyle(scale: 0.9))
+                Spacer()
+                HStack(spacing: 6) {
+                    ForEach(1...3, id: \.self) { i in
+                        Capsule().fill(i <= step ? DS.accent : DS.line)
+                            .frame(width: i == step ? 18 : 6, height: 6)
                     }
-                } else {
-                    PrimaryButton(title: "시작하기", enabled: code.count >= 4) {
-                        Haptic.success()
-                        store.myEmoji = emoji
-                        store.roomCode = code.uppercased()
+                }
+                .animation(DS.spring, value: step)
+                Spacer()
+                Color.clear.frame(width: 44, height: 44)
+            }
+        }
+        .frame(height: 44)
+        .padding(.horizontal, 8)
+    }
+
+    private func next() {
+        Haptic.tap()
+        if step < 3 { withAnimation(DS.spring) { step += 1 }; return }
+        busy = true
+        Task {
+            store.myApp = app
+            store.myEmoji = emoji
+            let k = kinds[kind]
+            let space = await store.createSpace(name: k.name, emoji: k.emoji)
+            let firstName = kind == 0 ? "Our songs" : kind == 1 ? "Shared mix" : "Favorites"
+            let playlist = await store.createPlaylist(in: space, name: firstName, emoji: "🎵")
+            Haptic.success()
+            store.lastPlaylistID = playlist.id
+            onFinish(space, playlist)
+            store.onboarded = true
+            busy = false
+        }
+    }
+
+    // MARK: Steps
+
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 60)
+            ZStack {
+                ForEach(0..<3) { i in
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(LinearGradient(colors: [Color(hex: [0xFFB199, 0xFF8A80, 0xF26B5B][i]),
+                                                      Color(hex: [0xFF8A80, 0xF26B5B, 0xE2557A][i])],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 120, height: 120)
+                        .overlay(Text(["🎧", "💕", "🎵"][i]).font(.system(size: 44)))
+                        .rotationEffect(.degrees(appear ? Double(i - 1) * 12 : 0))
+                        .offset(x: appear ? CGFloat(i - 1) * 70 : 0, y: appear ? (i == 1 ? -14 : 0) : 20)
+                        .shadow(color: DS.accent.opacity(0.25), radius: 18, y: 10)
+                        .zIndex(i == 1 ? 1 : 0)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 64)
+            .opacity(appear ? 1 : 0)
+
+            Text("Make playlists\ntogether.")
+                .font(.ds(34, .bold)).foregroundStyle(DS.text).lineSpacing(2)
+            Text("Everyone keeps their own music app.\nYou share the playlist.")
+                .font(.ds(17)).foregroundStyle(DS.text3).lineSpacing(3)
+                .padding(.top, 12)
+        }
+        .opacity(appear ? 1 : 0)
+        .offset(y: appear ? 0 : 12)
+    }
+
+    private var appStep: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            header("Which app do you\nlisten with?", "Songs will open right in this app")
+            VStack(spacing: 10) {
+                ForEach(MusicApp.allCases) { a in
+                    choiceRow(selected: app == a, id: "app-\(a.rawValue)") {
+                        app = a
+                    } content: {
+                        Image(systemName: a.symbol).font(.ds(18, .bold)).foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(a.tint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        Text(a.name).font(.ds(17, .semibold)).foregroundStyle(DS.text)
                     }
                 }
             }
         }
-        .background(DS.bg)
     }
 
-    private var whoStep: some View {
-        VStack(alignment: .leading, spacing: 40) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("우리 노래에서\n나를 뭐라고 부를까요?")
-                    .font(.ds(26, .bold)).foregroundStyle(DS.text).lineSpacing(4)
-                Text("노래를 추가하면 옆에 표시돼요")
-                    .font(.ds(17)).foregroundStyle(DS.text3)
-            }
+    private var emojiStep: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            header("Pick your character", "It shows next to the songs you add")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                 ForEach(emojis, id: \.self) { e in
                     Button {
                         Haptic.soft()
                         withAnimation(DS.spring) { emoji = e }
                     } label: {
-                        Text(e).font(.system(size: 40))
-                            .frame(maxWidth: .infinity, minHeight: 88)
-                            .background(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .fill(emoji == e ? DS.accentSoft : DS.fill)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .stroke(emoji == e ? DS.accent : .clear, lineWidth: 2)
-                            )
-                            .scaleEffect(emoji == e ? 1.0 : 0.97)
+                        Avatar(id: e, size: 64)
+                            .frame(maxWidth: .infinity, minHeight: 92)
+                            .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .fill(emoji == e ? DS.accentSoft : DS.fill))
+                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .stroke(emoji == e ? DS.accent : .clear, lineWidth: 2))
+                            .scaleEffect(emoji == e ? 1.04 : 1)
                     }
-                    .buttonStyle(PressableStyle(scale: 0.93, dim: false))
+                    .buttonStyle(PressableStyle(scale: 0.92, dim: false))
                     .accessibilityIdentifier("emoji-\(e)")
                 }
             }
         }
     }
 
-    private var codeStep: some View {
-        VStack(alignment: .leading, spacing: 40) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("둘만 아는 코드를\n입력해 주세요")
-                    .font(.ds(26, .bold)).foregroundStyle(DS.text).lineSpacing(4)
-                Text("같은 코드를 입력하면 같은 플레이리스트를 함께 써요")
-                    .font(.ds(17)).foregroundStyle(DS.text3)
+    private var kindStep: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            header("Who’s it for?", "You can make more groups later")
+            VStack(spacing: 10) {
+                ForEach(kinds.indices, id: \.self) { i in
+                    choiceRow(selected: kind == i, id: "kind-\(i)") { kind = i } content: {
+                        Text(kinds[i].emoji).font(.system(size: 28)).frame(width: 40, height: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(kinds[i].title).font(.ds(17, .semibold)).foregroundStyle(DS.text)
+                            Text(kinds[i].sub).font(.ds(14)).foregroundStyle(DS.text3)
+                        }
+                    }
+                }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("우리 코드").font(.ds(14, .medium)).foregroundStyle(focused ? DS.accent : DS.text3)
-                TextField("예: 0214", text: $code)
-                    .font(.ds(24, .semibold))
-                    .foregroundStyle(DS.text)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .focused($focused)
-                    .accessibilityIdentifier("codeField")
-                Rectangle()
-                    .fill(focused ? DS.accent : DS.line)
-                    .frame(height: focused ? 2 : 1)
-            }
-            .animation(DS.spring, value: focused)
         }
+    }
+
+    // MARK: Pieces
+
+    private func header(_ title: LocalizedStringKey, _ sub: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.ds(28, .bold)).foregroundStyle(DS.text).lineSpacing(2)
+            Text(sub).font(.ds(17)).foregroundStyle(DS.text3)
+        }
+    }
+
+    private func choiceRow<C: View>(selected: Bool, id: String, action: @escaping () -> Void,
+                                    @ViewBuilder content: () -> C) -> some View {
+        Button {
+            Haptic.soft()
+            withAnimation(DS.spring) { action() }
+        } label: {
+            HStack(spacing: 14) {
+                content()
+                Spacer()
+                ZStack {
+                    Circle().stroke(selected ? DS.accent : DS.line, lineWidth: 2).frame(width: 24, height: 24)
+                    if selected {
+                        Circle().fill(DS.accent).frame(width: 24, height: 24)
+                            .overlay(Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white))
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(selected ? DS.accentSoft : DS.fill))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(selected ? DS.accent.opacity(0.5) : .clear, lineWidth: 1.5))
+        }
+        .buttonStyle(PressableStyle(scale: 0.98, dim: false))
+        .accessibilityIdentifier(id)
     }
 }

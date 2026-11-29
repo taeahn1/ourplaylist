@@ -72,7 +72,7 @@ struct RowPressStyle: ButtonStyle {
 // MARK: - Components
 
 struct PrimaryButton: View {
-    let title: String
+    let title: LocalizedStringKey
     var enabled: Bool = true
     var loading: Bool = false
     let action: () -> Void
@@ -97,7 +97,7 @@ struct PrimaryButton: View {
 }
 
 struct SecondaryButton: View {
-    let title: String
+    let title: LocalizedStringKey
     var systemImage: String? = nil
     let action: () -> Void
     var body: some View {
@@ -176,5 +176,38 @@ extension View {
             }
         }
         .animation(DS.spring, value: text.wrappedValue)
+    }
+}
+
+// Keep the swipe-back gesture even though we hide the navigation bar.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+    public func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool { viewControllers.count > 1 }
+}
+
+// MARK: - Character avatars (emoji stays the stored id; we render the matching character art)
+
+enum Characters {
+    static let map: [String: String] = [
+        "🐰": "char_bunny", "🐻": "char_bear", "🐱": "char_cat",
+        "🐶": "char_puppy", "🦊": "char_fox", "🐥": "char_chick",
+        "🐼": "char_panda", "🐨": "char_koala", "🦄": "char_unicorn",
+    ]
+    static let all = ["🐰", "🐻", "🐱", "🐶", "🦊", "🐥", "🐼", "🐨", "🦄"]
+}
+
+struct Avatar: View {
+    let id: String
+    var size: CGFloat = 24
+    var body: some View {
+        if let name = Characters.map[id] {
+            Image(name).resizable().interpolation(.high).scaledToFit()
+                .frame(width: size, height: size)
+        } else {
+            Text(id).font(.system(size: size * 0.8)).frame(width: size, height: size)
+        }
     }
 }
