@@ -24,17 +24,21 @@ struct OnboardingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             topBar
-            ZStack(alignment: .topLeading) {
-                switch step {
-                case 0: welcome.transition(.opacity)
-                case 1: appStep.transition(.push(from: .trailing))
-                case 2: emojiStep.transition(.push(from: .trailing))
-                default: kindStep.transition(.push(from: .trailing))
+            ScrollView {
+                ZStack(alignment: .topLeading) {
+                    switch step {
+                    case 0: welcome.transition(.opacity)
+                    case 1: appStep.transition(.push(from: .trailing))
+                    case 2: emojiStep.transition(.push(from: .trailing))
+                    default: kindStep.transition(.push(from: .trailing))
+                    }
                 }
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            Spacer(minLength: 0)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
             BottomCTA {
                 PrimaryButton(title: step == 0 ? "Get started" : step == 3 ? "Start" : "Next",
                               enabled: step != 2 || !name.trimmingCharacters(in: .whitespaces).isEmpty, loading: busy) { next() }
@@ -152,6 +156,7 @@ struct OnboardingView: View {
                     .font(.ds(22, .semibold)).foregroundStyle(DS.text)
                     .focused($nameFocused)
                     .submitLabel(.done)
+                    .onSubmit { nameFocused = false }
                     .accessibilityIdentifier("nicknameField")
                 Rectangle().fill(nameFocused ? DS.accent : DS.line).frame(height: nameFocused ? 2 : 1)
             }

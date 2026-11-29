@@ -34,6 +34,7 @@ final class ScreenshotTests: XCTestCase {
         let nick = app.textFields["nicknameField"]
         tap(nick)
         nick.typeText("Sam")
+        nick.typeText(XCUIKeyboardKey.return.rawValue)
         shot(app, "03_emoji")
         tap(app.buttons["onboardingNext"])
         shot(app, "04_kind")

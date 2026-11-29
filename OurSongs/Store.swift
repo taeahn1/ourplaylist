@@ -81,7 +81,7 @@ final class Store {
         var order: [String] = [myID]
         for p in people.values where p.spaces.contains(space.id) && !order.contains(p.id) { order.append(p.id) }
         for s in songs where ids.contains(s.playlistID) && !s.addedByID.isEmpty && !order.contains(s.addedByID) { order.append(s.addedByID) }
-        return order.prefix(8).map { person($0, fallbackEmoji: songs.first { s in s.addedByID == $0 }?.addedBy ?? "💕") }
+        return order.prefix(8).map { uid in person(uid, fallbackEmoji: songs.first { $0.addedByID == uid }?.addedBy ?? "💕") }
     }
     func members(of space: Space) -> [String] { people(in: space).map(\.emoji) }
 
