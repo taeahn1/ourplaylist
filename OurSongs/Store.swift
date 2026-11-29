@@ -280,6 +280,8 @@ final class Store {
         let share = CKShare(recordZoneID: zoneID)
         share[CKShare.SystemFieldKey.title] = "\(space.emoji) \(space.name)"
         share.publicPermission = .readWrite
+        // A zone-wide share needs the zone to exist on the server first.
+        _ = try? await privateDB.save(CKRecordZone(zoneID: zoneID))
         let saved = try await privateDB.save(share) as? CKShare
         guard let url = saved?.url else { throw ShareError.noURL }
         return url

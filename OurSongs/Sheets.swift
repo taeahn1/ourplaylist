@@ -198,7 +198,8 @@ struct InviteSheet: View {
         .background(DS.bg)
         .task {
             do { url = try await store.inviteURL(for: space) }
-            catch { self.error = space.isOwner ? String(localized: "Couldn’t create a link. Check that iCloud is on.")
+            catch { self.error = space.isOwner ? String(localized: "Couldn’t create a link. Check that iCloud is on.") + "
+(\(error.localizedDescription))"
                                                : String(localized: "Only the person who made this group can invite.") }
         }
     }
