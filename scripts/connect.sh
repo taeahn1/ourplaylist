@@ -18,7 +18,7 @@ echo "connected: $H"
 
 read APP EXT < $CI/profiles.txt
 scp -q -o LogLevel=ERROR $CI/dist2.p12 mac:/tmp/dist.p12
-scp -q -o LogLevel=ERROR ~/Downloads/AuthKey_TYL3KDFX34.p8 mac:/tmp/AuthKey.p8
+scp -q -o LogLevel=ERROR ${ASC_KEY_PATH:-$HOME/Downloads/AuthKey_${ASC_KEY_ID:?set ASC_KEY_ID}.p8} mac:/tmp/AuthKey.p8
 scp -q -o LogLevel=ERROR "$CI/$APP.mobileprovision" "$CI/$EXT.mobileprovision" mac:/tmp/
 ssh mac "set -e
 mkdir -p ~/asc && mv /tmp/AuthKey.p8 ~/asc/AuthKey.p8 && chmod 600 ~/asc/AuthKey.p8
