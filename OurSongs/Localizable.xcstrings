@@ -1,0 +1,726 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Get started": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작하기"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작"
+          }
+        }
+      }
+    },
+    "Make playlists\ntogether.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트를\n함께 만들어요."
+          }
+        }
+      }
+    },
+    "Everyone keeps their own music app.\nYou share the playlist.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 앱은 각자 쓰던 그대로.\n플레이리스트만 함께해요."
+          }
+        }
+      }
+    },
+    "Which app do you\nlisten with?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어떤 앱으로\n음악을 들어요?"
+          }
+        }
+      }
+    },
+    "Songs will open right in this app": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노래가 이 앱에서 바로 열려요"
+          }
+        }
+      }
+    },
+    "Pick your character": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 캐릭터를 골라요"
+          }
+        }
+      }
+    },
+    "It shows next to the songs you add": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내가 추가한 노래 옆에 표시돼요"
+          }
+        }
+      }
+    },
+    "Who’s it for?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누구와 함께해요?"
+          }
+        }
+      }
+    },
+    "You can make more groups later": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹은 나중에 더 만들 수 있어요"
+          }
+        }
+      }
+    },
+    "My partner": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연인"
+          }
+        }
+      }
+    },
+    "A playlist just for the two of you": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "둘만을 위한 플레이리스트"
+          }
+        }
+      }
+    },
+    "Friends or family": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구 또는 가족"
+          }
+        }
+      }
+    },
+    "Up to 8 people, as many playlists as you like": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대 8명, 플레이리스트는 원하는 만큼"
+          }
+        }
+      }
+    },
+    "Just me for now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일단 나 혼자"
+          }
+        }
+      }
+    },
+    "You can invite people anytime": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언제든 초대할 수 있어요"
+          }
+        }
+      }
+    },
+    "Sharelist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharelist"
+          }
+        }
+      }
+    },
+    "New group": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 그룹"
+          }
+        }
+      }
+    },
+    "e.g. Us, Roommates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예: 우리, 룸메이트"
+          }
+        }
+      }
+    },
+    "1 playlist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트 1개"
+          }
+        }
+      }
+    },
+    "%lld playlists": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트 %lld개"
+          }
+        }
+      }
+    },
+    "Invite": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초대"
+          }
+        }
+      }
+    },
+    "New playlist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 플레이리스트"
+          }
+        }
+      }
+    },
+    "e.g. Late night drive": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예: 밤 드라이브"
+          }
+        }
+      }
+    },
+    "Delete playlist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트 삭제"
+          }
+        }
+      }
+    },
+    "1 song": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1곡"
+          }
+        }
+      }
+    },
+    "%lld songs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld곡"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만들기"
+          }
+        }
+      }
+    },
+    "Add a song": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노래 추가하기"
+          }
+        }
+      }
+    },
+    "Play in %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 듣기"
+          }
+        }
+      }
+    },
+    "No songs yet": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 노래가 없어요"
+          }
+        }
+      }
+    },
+    "Add the first one —\nor share a song from any music app.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 곡을 추가해 보세요.\n음악 앱에서 공유해도 돼요."
+          }
+        }
+      }
+    },
+    "Open in %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 열기"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제"
+          }
+        }
+      }
+    },
+    "Removed “%@”": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘%@’ 삭제됨"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "되돌리기"
+          }
+        }
+      }
+    },
+    "Added “%@”": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘%@’ 추가했어요"
+          }
+        }
+      }
+    },
+    "Ready in Apple Music": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music에 준비됐어요"
+          }
+        }
+      }
+    },
+    "Added %lld songs to Apple Music": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music에 %lld곡을 담았어요"
+          }
+        }
+      }
+    },
+    "added this": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "님이 추가"
+          }
+        }
+      }
+    },
+    "Invite to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 초대"
+          }
+        }
+      }
+    },
+    "Anyone with the link can join and\nedit every playlist here. Up to 8 people.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크를 받은 사람은 이 그룹의 모든\n플레이리스트를 함께 편집해요. 최대 8명."
+          }
+        }
+      }
+    },
+    "Send invite link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초대 링크 보내기"
+          }
+        }
+      }
+    },
+    "Let’s make playlists together on Sharelist 💕": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharelist에서 같이 플레이리스트 만들자 💕"
+          }
+        }
+      }
+    },
+    "Couldn’t create a link. Check that iCloud is on.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크를 만들 수 없어요. iCloud가 켜져 있는지 확인해 주세요."
+          }
+        }
+      }
+    },
+    "Only the person who made this group can invite.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹을 만든 사람만 초대할 수 있어요."
+          }
+        }
+      }
+    },
+    "What should\nwe add?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어떤 노래를\n추가할까요?"
+          }
+        }
+      }
+    },
+    "Songs, artists": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노래, 가수 검색"
+          }
+        }
+      }
+    },
+    "Added": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가됨"
+          }
+        }
+      }
+    },
+    "Leave a\nlittle note?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한마디\n남길까요?"
+          }
+        }
+      }
+    },
+    "e.g. reminds me of you": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예: 네 생각나는 노래"
+          }
+        }
+      }
+    },
+    "Add without a note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그냥 추가하기"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가하기"
+          }
+        }
+      }
+    },
+    "Allow Apple Music access in Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정에서 Apple Music 접근을 허용해 주세요"
+          }
+        }
+      }
+    },
+    "Us": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "우리"
+          }
+        }
+      }
+    },
+    "Roommates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "룸메이트"
+          }
+        }
+      }
+    },
+    "Late night drive": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밤 드라이브"
+          }
+        }
+      }
+    },
+    "Rainy Sunday": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비 오는 일요일"
+          }
+        }
+      }
+    },
+    "Wedding maybe?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "결혼식 BGM?"
+          }
+        }
+      }
+    },
+    "Summer ’26": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "26년 여름"
+          }
+        }
+      }
+    },
+    "Friday dinner": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "금요일 저녁"
+          }
+        }
+      }
+    },
+    "the night we missed the last train": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "막차 놓쳤던 그날 밤"
+          }
+        }
+      }
+    },
+    "windows down": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창문 내리고"
+          }
+        }
+      }
+    },
+    "you’re mine 🕯": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "넌 내 등대야 🕯"
+          }
+        }
+      }
+    },
+    "us on sundays": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일요일의 우리"
+          }
+        }
+      }
+    },
+    "walk down the aisle?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입장곡 어때?"
+          }
+        }
+      }
+    },
+    "Our songs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "우리 노래"
+          }
+        }
+      }
+    },
+    "Shared mix": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같이 듣는 플리"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨듣는 노래"
+          }
+        }
+      }
+    },
+    "Friends": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구들"
+          }
+        }
+      }
+    },
+    "Mine": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나만의"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

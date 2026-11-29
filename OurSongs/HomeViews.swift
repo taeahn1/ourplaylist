@@ -20,7 +20,7 @@ struct HomeView: View {
                             path.append(.space(space.id))
                         } label: { SpaceCard(space: space) }
                         .buttonStyle(PressableStyle(scale: 0.98, dim: false))
-                        .accessibilityIdentifier("space-\(space.name)")
+                        .accessibilityIdentifier("space-\(space.id)")
                     }
                     Button { Haptic.tap(); showNew = true } label: {
                         HStack(spacing: 10) {
@@ -65,7 +65,7 @@ struct SpaceCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(space.name).font(.ds(18, .bold)).foregroundStyle(DS.text)
                 HStack(spacing: 6) {
-                    Text(lists.count == 1 ? "1 playlist" : "\(lists.count) playlists")
+                    Text(lists.count == 1 ? LocalizedStringKey("1 playlist") : "\(lists.count) playlists")
                     Text("·")
                     HStack(spacing: 2) { ForEach(store.members(of: space), id: \.self) { Avatar(id: $0, size: 18) } }
                 }
@@ -132,7 +132,7 @@ struct SpaceView: View {
                             path.append(.playlist(p.id))
                         } label: { PlaylistTile(playlist: p) }
                         .buttonStyle(PressableStyle(scale: 0.96, dim: false))
-                        .accessibilityIdentifier("playlist-\(p.name)")
+                        .accessibilityIdentifier("playlist-\(p.id)")
                         .contextMenu {
                             Button(role: .destructive) { Task { await store.deletePlaylist(p) } } label: {
                                 Label("Delete playlist", systemImage: "trash")
@@ -193,7 +193,7 @@ struct PlaylistTile: View {
                 .aspectRatio(1, contentMode: .fit)
             VStack(alignment: .leading, spacing: 2) {
                 Text(playlist.name).font(.ds(16, .semibold)).foregroundStyle(DS.text).lineLimit(1)
-                Text(count == 1 ? "1 song" : "\(count) songs").font(.ds(13, .medium)).foregroundStyle(DS.text3)
+                Text(count == 1 ? LocalizedStringKey("1 song") : "\(count) songs").font(.ds(13, .medium)).foregroundStyle(DS.text3)
             }
             .padding(.horizontal, 2)
         }

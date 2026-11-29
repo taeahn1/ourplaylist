@@ -119,7 +119,7 @@ struct PlaylistView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(playlist.name).font(.ds(26, .bold)).foregroundStyle(DS.text).lineLimit(2)
                     HStack(spacing: 6) {
-                        Text(list.count == 1 ? "1 song" : "\(list.count) songs")
+                        Text(list.count == 1 ? LocalizedStringKey("1 song") : "\(list.count) songs")
                             .contentTransition(.numericText()).animation(DS.spring, value: list.count)
                         if let s = store.space(of: playlist) {
                             Text("·")

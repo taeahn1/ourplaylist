@@ -43,7 +43,7 @@ final class ScreenshotTests: XCTestCase {
         app.launchArguments = ["-demo", "-reset", "-onboarded"]
         app.launch()
         shot(app, "10_home", wait: 1.2)
-        tap(app.buttons["space-Us"])
+        tap(app.buttons["space-s1"])
         shot(app, "11_space")
         tap(app.buttons["inviteButton"])
         shot(app, "12_invite", wait: 1.2)
@@ -54,7 +54,7 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.4)
         app.swipeDown(velocity: .fast)
         Thread.sleep(forTimeInterval: 0.6)
-        tap(app.buttons["playlist-Late night drive"])
+        tap(app.buttons["playlist-p1"])
         shot(app, "14_playlist")
         app.swipeUp()
         shot(app, "15_playlist_scrolled", wait: 0.6)

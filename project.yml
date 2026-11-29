@@ -1,5 +1,6 @@
 name: OurSongs
 options:
+  developmentLanguage: en
   bundleIdPrefix: io.github.taeahn1
   deploymentTarget:
     iOS: "17.0"

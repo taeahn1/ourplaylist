@@ -20,12 +20,17 @@ final class StoreShots: XCTestCase {
         e.tap()
     }
 
+    var lang: [String] {
+        let l = ProcessInfo.processInfo.environment["STORE_LANG"] ?? "en"
+        return ["-AppleLanguages", "(\(l))", "-AppleLocale", l == "ko" ? "ko_KR" : "en_US"]
+    }
+
     func testStore() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-reset", "-onboarded"]
+        app.launchArguments = ["-demo", "-reset", "-onboarded"] + lang
         app.launch()
-        tap(app.buttons["space-Us"])
-        tap(app.buttons["playlist-Late night drive"])
+        tap(app.buttons["space-s1"])
+        tap(app.buttons["playlist-p1"])
         shot(app, "1_playlist", wait: 4)
         tap(app.scrollViews.buttons.containing(.staticText, identifier: "Last Train Home").firstMatch)
         shot(app, "2_song", wait: 3)
@@ -38,7 +43,7 @@ final class StoreShots: XCTestCase {
         app.swipeDown(velocity: .fast)
 
         let welcome = XCUIApplication()
-        welcome.launchArguments = ["-demo", "-reset"]
+        welcome.launchArguments = ["-demo", "-reset"] + lang
         welcome.launch()
         shot(welcome, "0_welcome", wait: 2)
         tap(welcome.buttons["onboardingNext"])

@@ -74,8 +74,8 @@ struct OnboardingView: View {
             store.myApp = app
             store.myEmoji = emoji
             let k = kinds[kind]
-            let space = await store.createSpace(name: k.name, emoji: k.emoji)
-            let firstName = kind == 0 ? "Our songs" : kind == 1 ? "Shared mix" : "Favorites"
+            let space = await store.createSpace(name: String(localized: String.LocalizationValue(k.name)), emoji: k.emoji)
+            let firstName = kind == 0 ? String(localized: "Our songs") : kind == 1 ? String(localized: "Shared mix") : String(localized: "Favorites")
             let playlist = await store.createPlaylist(in: space, name: firstName, emoji: "🎵")
             Haptic.success()
             store.lastPlaylistID = playlist.id
