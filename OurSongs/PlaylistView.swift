@@ -284,6 +284,23 @@ struct PlaylistView: View {
                     .buttonStyle(PressableStyle())
                 }
                 .padding(.top, 20)
+
+                if store.myApp == .apple {
+                    Button { Haptic.tap(); saveToAppleMusic() } label: {
+                        HStack(spacing: 8) {
+                            if syncing { ProgressView().scaleEffect(0.8) }
+                            else { Image(systemName: "plus.square.on.square").font(.ds(15, .semibold)) }
+                            Text("Save to Apple Music").font(.ds(15, .semibold))
+                        }
+                        .foregroundStyle(Color(hex: 0xFA2D48))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Color(hex: 0xFA2D48).opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(syncing)
+                    .padding(.top, 10)
+                    .accessibilityIdentifier("saveAppleMusic")
+                }
             }
         }
         .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 12)
