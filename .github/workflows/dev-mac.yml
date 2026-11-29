@@ -1,0 +1,31 @@
+name: dev-mac
+# Manually started macOS session with SSH (tmate) so Claude can build & screenshot interactively.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Session length in minutes (max ~350)"
+        default: "240"
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          brew install xcodegen
+          sudo xcode-select -s /Applications/Xcode_16.4.app || true
+          xcodebuild -version
+          xcrun simctl list devices available | grep -i iphone | head -5
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in d for x in d[k] if 'iPhone 16 Pro' == x['name']))")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot $UDID || true
+      - name: SSH session (only the workflow starter's GitHub SSH keys can connect)
+        uses: mxschmitt/action-tmate@v3
+        timeout-minutes: ${{ fromJSON(inputs.minutes) }}
+        with:
+          limit-access-to-actor: true
+          detached: false

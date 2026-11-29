@@ -1,0 +1,180 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Tokens (Toss-like)
+
+enum DS {
+    // Warm palette: coral accent on warm whites
+    static let accent = Color(hex: 0xF26B5B)
+    static let accentSoft = Color(hex: 0xFFEFEA)
+    static let text = Color(hex: 0x2B2421)
+    static let text2 = Color(hex: 0x6B5E57)
+    static let text3 = Color(hex: 0xA89C94)
+    static let line = Color(hex: 0xEFE6E0)
+    static let fill = Color(hex: 0xF7F1EC)
+    static let bg = Color(hex: 0xFFFCFA)
+    static let pink = Color(hex: 0xF04452)
+
+    static let spring = Animation.spring(response: 0.38, dampingFraction: 0.82)
+    static let pressSpring = Animation.spring(response: 0.25, dampingFraction: 0.7)
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255,
+                  green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255)
+    }
+}
+
+extension Font {
+    static func ds(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
+    }
+}
+
+// MARK: - Haptics
+
+enum Haptic {
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func soft() { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func error() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+}
+
+// MARK: - Press effect
+
+struct PressableStyle: ButtonStyle {
+    var scale: CGFloat = 0.96
+    var dim: Bool = true
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(dim && configuration.isPressed ? 0.85 : 1)
+            .animation(DS.pressSpring, value: configuration.isPressed)
+    }
+}
+
+/// Row press: subtle background highlight instead of scaling the whole row.
+struct RowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(configuration.isPressed ? DS.fill : .clear)
+                    .padding(.horizontal, -8)
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(DS.pressSpring, value: configuration.isPressed)
+    }
+}
+
+// MARK: - Components
+
+struct PrimaryButton: View {
+    let title: String
+    var enabled: Bool = true
+    var loading: Bool = false
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            guard enabled, !loading else { return }
+            Haptic.tap()
+            action()
+        } label: {
+            ZStack {
+                if loading { ProgressView().tint(.white) }
+                else { Text(title).font(.ds(17, .semibold)) }
+            }
+            .foregroundStyle(enabled ? .white : DS.text3)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(enabled ? DS.accent : DS.fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+        .animation(DS.spring, value: enabled)
+    }
+}
+
+struct SecondaryButton: View {
+    let title: String
+    var systemImage: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button { Haptic.tap(); action() } label: {
+            HStack(spacing: 6) {
+                if let systemImage { Image(systemName: systemImage).font(.ds(15, .semibold)) }
+                Text(title).font(.ds(16, .semibold))
+            }
+            .foregroundStyle(DS.accent)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+    }
+}
+
+/// Bottom CTA area that fades the content behind it, Toss-style.
+struct BottomCTA<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [DS.bg.opacity(0), DS.bg], startPoint: .top, endPoint: .bottom)
+                .frame(height: 24)
+            content
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+                .background(DS.bg)
+        }
+    }
+}
+
+struct Artwork: View {
+    let url: URL?
+    var size: CGFloat = 52
+    var radius: CGFloat = 12
+    var body: some View {
+        AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
+            switch phase {
+            case .success(let img): img.resizable().scaledToFill().transition(.opacity)
+            default:
+                ZStack {
+                    DS.fill
+                    Image(systemName: "music.note").font(.system(size: size * 0.36, weight: .semibold)).foregroundStyle(DS.text3)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(.black.opacity(0.04), lineWidth: 1))
+    }
+}
+
+struct Toast: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.ds(15, .medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18).padding(.vertical, 13)
+            .background(Color(hex: 0x3A302B).opacity(0.96), in: Capsule())
+            .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
+    }
+}
+
+extension View {
+    func toast(_ text: Binding<String?>) -> some View {
+        overlay(alignment: .top) {
+            if let t = text.wrappedValue {
+                Toast(text: t)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task(id: t) {
+                        try? await Task.sleep(for: .seconds(2))
+                        withAnimation(DS.spring) { text.wrappedValue = nil }
+                    }
+            }
+        }
+        .animation(DS.spring, value: text.wrappedValue)
+    }
+}

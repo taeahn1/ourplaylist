@@ -1,0 +1,46 @@
+name: OurSongs
+options:
+  bundleIdPrefix: com.ourplaylist
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  OurSongs:
+    type: application
+    platform: iOS
+    sources: [OurSongs]
+    info:
+      path: OurSongs/Info.plist
+      properties:
+        CFBundleDisplayName: 우리 노래
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppleMusicUsageDescription: 우리 플레이리스트를 애플뮤직에 동기화하려고 사용해요.
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: OurSongs/OurSongs.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.ourplaylist.OurSongs]
+        com.apple.developer.icloud-services: [CloudKit]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ourplaylist.OurSongs
+  OurSongsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [OurSongsUITests]
+    dependencies:
+      - target: OurSongs
+schemes:
+  OurSongs:
+    build:
+      targets:
+        OurSongs: all
+        OurSongsUITests: [test]
+    test:
+      targets: [OurSongsUITests]
