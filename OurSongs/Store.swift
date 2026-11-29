@@ -45,7 +45,7 @@ final class Store {
         myApp = MusicApp(rawValue: defaults.string(forKey: "myApp") ?? "") ?? .apple
         lastPlaylistID = defaults.string(forKey: "lastPlaylist")
         if demo {
-            myID = "me"; likes = Demo.likes
+            myID = "me"
             spaces = Demo.spaces; playlists = Demo.playlists; songs = Demo.songs
             likes = songs.filter { $0.hearts > 0 }.map {
                 let mine = $0.addedByID == "me"
@@ -127,6 +127,7 @@ final class Store {
         songs = newSongs
         likes = newLikes
         announceReady = true
+        writeSnapshot()
         await autoSyncAppleMusic()
         await fillYouTubeIDs()
     }
@@ -142,6 +143,21 @@ final class Store {
                 await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
             }
         }
+    }
+
+    /// Playlists + zones for the Share Extension (App Group).
+    func writeSnapshot() {
+        guard !demo else { return }
+        var items: [Snapshot.Item] = []
+        for sp in spaces {
+            guard let z = sp.zoneID else { continue }
+            for p in playlists(in: sp) {
+                items.append(.init(id: p.id, name: p.name, emoji: p.emoji, color: p.color, spaceName: sp.name,
+                                   spaceEmoji: sp.emoji, zoneName: z.zoneName, ownerName: z.ownerName, isOwner: sp.isOwner))
+            }
+        }
+        if let last = lastPlaylistID, let i = items.firstIndex(where: { $0.id == last }) { items.insert(items.remove(at: i), at: 0) }
+        Snapshot(myEmoji: myEmoji, myID: myID, lastPlaylistID: lastPlaylistID, playlists: items).save()
     }
 
     /// Apple Music listeners: keep every playlist mirrored in their library, quietly, on each refresh.

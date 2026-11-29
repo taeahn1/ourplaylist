@@ -3,7 +3,7 @@
 # Needs: ~/asc/AuthKey.p8 and env ASC_KEY_ID, ASC_ISSUER_ID, TEAM_ID
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${TEAM_ID:?}" "${PROFILE_UUID:?}"
+: "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${TEAM_ID:?}" "${PROFILE_UUID:?}" "${EXT_PROFILE_UUID:?}"
 export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
 KEY=~/asc/AuthKey.p8
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
@@ -22,7 +22,7 @@ security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k build buil
 
 xcodegen generate -q
 rm -rf /tmp/OurSongs.xcarchive /tmp/export
-xcodebuild archive -project OurSongs.xcodeproj -scheme OurSongs   -destination generic/platform=iOS -archivePath /tmp/OurSongs.xcarchive   DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"   PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" CURRENT_PROJECT_VERSION="$BUILD" -quiet
+xcodebuild archive -project OurSongs.xcodeproj -scheme OurSongs   -destination generic/platform=iOS -archivePath /tmp/OurSongs.xcarchive   DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"   APP_PROFILE="$PROFILE_UUID" EXT_PROFILE="$EXT_PROFILE_UUID" CURRENT_PROJECT_VERSION="$BUILD" -quiet
 
 cat > /tmp/ExportOptions.plist <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -33,7 +33,7 @@ cat > /tmp/ExportOptions.plist <<EOF
   <key>teamID</key><string>$TEAM_ID</string>
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
-  <key>provisioningProfiles</key><dict><key>io.github.taeahn1.sharelist</key><string>$PROFILE_UUID</string></dict>
+  <key>provisioningProfiles</key><dict><key>io.github.taeahn1.sharelist</key><string>$PROFILE_UUID</string><key>io.github.taeahn1.sharelist.share</key><string>$EXT_PROFILE_UUID</string></dict>
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict></plist>
 EOF

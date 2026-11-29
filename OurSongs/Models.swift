@@ -107,7 +107,6 @@ enum Demo {
         Playlist(id: "p5", spaceID: "s1", name: String(localized: "Summer ’26"), emoji: "🏖", createdAt: .now.addingTimeInterval(-180)),
         Playlist(id: "p4", spaceID: "s2", name: String(localized: "Friday dinner"), emoji: "🍝"),
     ]
-    static let likes: [Like] = []
     static let songs: [Song] = [
         Song(playlistID: "p1", title: "Last Train Home", artist: "Juno & the Lights", artworkURL: art(1), addedBy: "🐰", addedByID: "me", note: String(localized: "the night we missed the last train"), addedAt: .now, hearts: 2),
         Song(playlistID: "p1", title: "Shooting Stars Over Town", artist: "Mira Sol", artworkURL: art(3), addedBy: "🐻", addedByID: "partner", note: String(localized: "windows down"), addedAt: .now.addingTimeInterval(-50)),

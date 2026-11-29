@@ -35,10 +35,50 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.io.github.taeahn1.sharelist.data]
         com.apple.developer.icloud-services: [CloudKit]
         aps-environment: production
+        com.apple.security.application-groups: [group.io.github.taeahn1.sharelist]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.taeahn1.sharelist
+        PROVISIONING_PROFILE_SPECIFIER: "$(APP_PROFILE)"
         TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: ShareExtension
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShareExtension
+      - OurSongs/Models.swift
+      - OurSongs/Services.swift
+      - OurSongs/DesignSystem.swift
+      - OurSongs/Snapshot.swift
+      - OurSongs/Assets.xcassets
+      - OurSongs/Localizable.xcstrings
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Sharelist
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: ShareExtension/ShareExtension.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.io.github.taeahn1.sharelist.data]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [group.io.github.taeahn1.sharelist]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.taeahn1.sharelist.share
+        PROVISIONING_PROFILE_SPECIFIER: "$(EXT_PROFILE)"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
   OurSongsUITests:
     type: bundle.ui-testing
     platform: iOS
