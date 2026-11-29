@@ -176,9 +176,15 @@ final class Store {
     /// Find YouTube video IDs for songs that don't have one yet (so YouTube Music can play the whole list).
     func fillYouTubeIDs(limit: Int = 25) async {
         guard !demo else { return }
-        for s in songs.filter({ $0.youtubeVideoID == nil }).prefix(limit) {
+        // v2: re-pick official audio once for songs matched by the old "first result" logic.
+        var redone = Set(UserDefaults.standard.stringArray(forKey: "ytOfficialV2") ?? [])
+        let todo = songs.filter { $0.youtubeVideoID == nil || !redone.contains($0.id) }
+        for s in todo.prefix(limit) {
+            redone.insert(s.id)
+            UserDefaults.standard.set(Array(redone), forKey: "ytOfficialV2")
             guard let vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist),
                   let i = songs.firstIndex(where: { $0.id == s.id }) else { continue }
+            guard songs[i].youtubeVideoID != vid else { continue }
             songs[i].youtubeVideoID = vid
             if let space = spaceOf(songs[i]), let zoneID = space.zoneID {
                 await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
