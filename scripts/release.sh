@@ -29,7 +29,7 @@ cat > /tmp/ExportOptions.plist <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>export</string>
   <key>teamID</key><string>$TEAM_ID</string>
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
@@ -39,4 +39,7 @@ cat > /tmp/ExportOptions.plist <<EOF
 EOF
 xcodebuild -exportArchive -archivePath /tmp/OurSongs.xcarchive -exportPath /tmp/export \
   -exportOptionsPlist /tmp/ExportOptions.plist "${AUTH[@]}"
+# Upload with altool + API key (more reliable than Xcode's account session on CI)
+mkdir -p ~/private_keys && cp "$KEY" ~/private_keys/AuthKey_$ASC_KEY_ID.p8
+xcrun altool --upload-app -f /tmp/export/*.ipa -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tail -3
 echo "Uploaded build $BUILD"
