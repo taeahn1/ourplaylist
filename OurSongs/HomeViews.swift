@@ -237,37 +237,3 @@ struct NavBar<Trailing: View>: View {
 }
 
 /// Decoded cover photos, so lists and transitions don't re-read JPEGs every frame.
-/// Cached network image with retries; transparent (shows the layer below) until it loads.
-struct RemoteImage: View {
-    let url: URL
-    @State private var img: UIImage?
-    var body: some View {
-        ZStack { if let img { Image(uiImage: img).resizable().scaledToFill().transition(.opacity) } }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task(id: url) {
-                if let c = ImageCache.remote(url) { img = c; return }
-                for attempt in 0..<4 {
-                    if let (d, _) = try? await URLSession.shared.data(from: url), let i = UIImage(data: d)?.preparingForDisplay() {
-                        ImageCache.storeRemote(i, url)
-                        withAnimation(.easeOut(duration: 0.2)) { img = i }
-                        return
-                    }
-                    if Task.isCancelled { return }
-                    try? await Task.sleep(for: .seconds(Double(attempt + 1)))
-                }
-            }
-    }
-}
-
-enum ImageCache {
-    private static let cache = NSCache<NSString, UIImage>()
-    static func forget(_ url: URL) { cache.removeObject(forKey: url.path as NSString) }
-    static func remote(_ url: URL) -> UIImage? { cache.object(forKey: url.absoluteString as NSString) }
-    static func storeRemote(_ i: UIImage, _ url: URL) { cache.setObject(i, forKey: url.absoluteString as NSString) }
-    static func load(_ url: URL) -> UIImage? {
-        if let i = cache.object(forKey: url.path as NSString) { return i }
-        guard let i = UIImage(contentsOfFile: url.path)?.preparingForDisplay() else { return nil }
-        cache.setObject(i, forKey: url.path as NSString)
-        return i
-    }
-}
