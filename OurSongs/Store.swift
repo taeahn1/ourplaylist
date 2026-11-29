@@ -126,6 +126,20 @@ final class Store {
         likes = newLikes
         announceReady = true
         await autoSyncAppleMusic()
+        await fillYouTubeIDs()
+    }
+
+    /// Find YouTube video IDs for songs that don't have one yet (so YouTube Music can play the whole list).
+    func fillYouTubeIDs(limit: Int = 25) async {
+        guard !demo else { return }
+        for s in songs.filter({ $0.youtubeVideoID == nil }).prefix(limit) {
+            guard let vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist),
+                  let i = songs.firstIndex(where: { $0.id == s.id }) else { continue }
+            songs[i].youtubeVideoID = vid
+            if let space = spaceOf(songs[i]), let zoneID = space.zoneID {
+                await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
+            }
+        }
     }
 
     /// Apple Music listeners: keep every playlist mirrored in their library, quietly, on each refresh.
@@ -240,6 +254,10 @@ final class Store {
         let n = songs(in: playlist).count
         if celebrate, [10, 25, 50, 100, 200].contains(n) { celebration = n }
         guard !demo, let space = space(of: playlist), let zoneID = space.zoneID else { return }
+        if s.youtubeVideoID == nil, let vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist) {
+            s.youtubeVideoID = vid
+            if let i = songs.firstIndex(where: { $0.id == s.id }) { songs[i].youtubeVideoID = vid }
+        }
         await save(record(for: s, zoneID: zoneID), in: space)
     }
 

@@ -74,6 +74,7 @@ enum AppleMusicSync {
 enum YouTubeExport {
     static func queueURL(_ songs: [Song]) -> URL {
         let ids = songs.compactMap(\.youtubeVideoID).prefix(50)
+        if ids.count == 1, let u = URL(string: "https://music.youtube.com/watch?v=\(ids[ids.startIndex])") { return u }
         if !ids.isEmpty, let u = URL(string: "https://www.youtube.com/watch_videos?video_ids=" + ids.joined(separator: ",")) { return u }
         return songs.first?.url(for: .youtube) ?? URL(string: "https://music.youtube.com")!
     }
@@ -194,5 +195,23 @@ enum LinkImport {
         } catch {
             return .failed(String(localized: "Allow Apple Music access to import playlists"))
         }
+    }
+}
+
+// MARK: - YouTube video IDs (no API key): first result of YouTube search, cached on the song.
+
+enum YouTubeLookup {
+    static func videoID(title: String, artist: String) async -> String? {
+        let q = "\(artist) \(title)".trimmingCharacters(in: .whitespaces)
+        var c = URLComponents(string: "https://www.youtube.com/results")!
+        c.queryItems = [.init(name: "search_query", value: q)]
+        var req = URLRequest(url: c.url!)
+        req.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
+        req.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+        guard let (d, _) = try? await URLSession.shared.data(for: req),
+              let html = String(data: d, encoding: .utf8),
+              let r = html.range(of: #""videoId":"([A-Za-z0-9_-]{11})""#, options: .regularExpression) else { return nil }
+        let m = String(html[r])
+        return String(m.dropFirst(11).prefix(11))
     }
 }
