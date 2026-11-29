@@ -37,6 +37,8 @@ enum SearchService {
 /// one failure never stops the rest, remembers what it already added.
 enum AppleMusicSync {
     struct Result { var added: Int; var missing: Int }
+    struct SyncFailure: LocalizedError { let message: String; var errorDescription: String? { message } }
+    @MainActor static var lastError: String?
 
     enum SyncError: LocalizedError {
         case notAuthorized, noSubscription
@@ -82,16 +84,32 @@ enum AppleMusicSync {
         guard let playlist else { return Result(added: 0, missing: songs.count) }
         defaults.set(playlist.id.rawValue, forKey: idKey)
 
-        var added = 0, missing = 0
-        for s in songs.reversed() where !done.contains(s.id) {
-            guard let item = await resolve(s) else { missing += 1; continue }
+        // Resolve every song in the user's storefront (works for playback too).
+        var items: [MusicKit.Song] = []
+        var missing = 0
+        for s in songs {
+            if let item = await resolve(s) { items.append(item) } else { missing += 1 }
+        }
+        guard !items.isEmpty else { return Result(added: 0, missing: missing) }
+
+        // 1) Replace the playlist's contents in one go (keeps Sharelist order, no duplicates).
+        do {
+            _ = try await MusicLibrary.shared.edit(playlist, items: items)
+            defaults.set(songs.map(\.id), forKey: doneKey)
+            return Result(added: items.count, missing: missing)
+        } catch {
+            lastError = error.localizedDescription
+        }
+        // 2) Fallback: add one by one (library first, then playlist).
+        var added = 0
+        for (i, item) in items.enumerated() where !done.contains(songs[min(i, songs.count - 1)].id) {
             do {
+                try? await MusicLibrary.shared.add(item)
                 _ = try await MusicLibrary.shared.add(item, to: playlist)
                 added += 1
-                done.insert(s.id)
-                defaults.set(Array(done), forKey: doneKey)
-            } catch { missing += 1 }
+            } catch { lastError = error.localizedDescription }
         }
+        if added == 0, let e = lastError { throw SyncFailure(message: e) }
         return Result(added: added, missing: missing)
     }
 
