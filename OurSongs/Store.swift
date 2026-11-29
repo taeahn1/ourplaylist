@@ -80,8 +80,19 @@ final class Store {
 
     // MARK: Load
 
+    @ObservationIgnored private var lastLoad = Date.distantPast
+    @ObservationIgnored private var lastAMSync = Date.distantPast
+    @ObservationIgnored private var amSyncedCounts: [String: Int] = [:]
+
+    /// Reload unless we just did (pull-to-refresh and pushes pass force: true).
+    func refreshIfStale() async {
+        guard Date().timeIntervalSince(lastLoad) > 20 else { return }
+        await load()
+    }
+
     func load() async {
         guard !demo else { return }
+        lastLoad = .now
         isLoading = true
         defer { isLoading = false }
         if myID.isEmpty { await resolveMyID() }
@@ -162,11 +173,13 @@ final class Store {
 
     /// Apple Music listeners: keep every playlist mirrored in their library, quietly, on each refresh.
     private func autoSyncAppleMusic() async {
-        guard myApp == .apple, MusicAuthorization.currentStatus == .authorized else { return }
+        guard myApp == .apple, MusicAuthorization.currentStatus == .authorized,
+              Date().timeIntervalSince(lastAMSync) > 15 * 60 else { return }
+        lastAMSync = .now
         for p in playlists {
             let list = songs(in: p)
-            guard !list.isEmpty else { continue }
-            _ = try? await AppleMusicSync.sync(list, name: p.name)
+            guard !list.isEmpty, amSyncedCounts[p.id] != list.count else { continue }
+            if (try? await AppleMusicSync.sync(list, name: p.name)) != nil { amSyncedCounts[p.id] = list.count }
         }
     }
 

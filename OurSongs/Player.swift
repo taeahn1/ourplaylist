@@ -14,10 +14,12 @@ final class Player {
     var nowArtwork: URL?
     var nowSongID: String?
     var isPlaying = false
+    var lastError: String?
     var visible: Bool { nowTitle != nil }
 
     @ObservationIgnored private let player = ApplicationMusicPlayer.shared
     @ObservationIgnored private var bag = Set<AnyCancellable>()
+    @ObservationIgnored private var usingSystem = false
     @ObservationIgnored private var ids: [String: String] = [:]   // Apple Music ID → our song id
 
     private init() {
@@ -35,29 +37,67 @@ final class Player {
         guard app == .apple else { open(app == .youtube ? song.url(for: .youtube) : song.url(for: app)); return }
         guard await MusicAuthorization.request() == .authorized else { open(song.url(for: .apple)); return }
 
-        let playable = list.filter { $0.appleMusicID != nil }
-        guard let start = playable.firstIndex(where: { $0.id == song.id }) else { open(song.url(for: .apple)); return }
-        let ordered = Array(playable[start...]) + Array(playable[..<start])
+        guard let start = list.firstIndex(where: { $0.id == song.id }) else { open(song.url(for: .apple)); return }
+        // Play the tapped song first, then the rest in order (max 50 to start fast).
+        let ordered = Array((Array(list[start...]) + Array(list[..<start])).prefix(50))
+        nowTitle = song.title; nowArtist = song.artist; nowArtwork = song.artworkURL; nowSongID = song.id
         do {
             let itemIDs: [MusicItemID] = ordered.compactMap { s in s.appleMusicID.map { MusicItemID($0) } }
             let req = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, memberOf: itemIDs)
-            let found: [MusicKit.Song] = Array(try await req.response().items)
+            let found: [MusicKit.Song] = Array((try? await req.response().items) ?? [])
             var byID: [String: MusicKit.Song] = [:]
             for f in found { byID[f.id.rawValue] = f }
-            let items = ordered.compactMap { $0.appleMusicID.flatMap { byID[$0] } }
+            // IDs from another storefront (e.g. US) may be missing in the user's (e.g. KR) → search by title/artist.
+            var items: [MusicKit.Song] = []
+            for s in ordered {
+                if let id = s.appleMusicID, let hit = byID[id] { items.append(hit); continue }
+                if let hit = await Self.search(s) {
+                    items.append(hit)
+                    ids[hit.id.rawValue] = s.id
+                }
+            }
             guard !items.isEmpty else { open(song.url(for: .apple)); return }
-            ids = Dictionary(ordered.compactMap { s in s.appleMusicID.map { ($0, s.id) } }, uniquingKeysWith: { a, _ in a })
-            player.queue = ApplicationMusicPlayer.Queue(for: items)
-            try await player.play()
-            refresh()
+            for s in ordered { if let id = s.appleMusicID { ids[id] = s.id } }
+            do {
+                player.queue = ApplicationMusicPlayer.Queue(for: items, startingAt: items.first)
+                try await player.prepareToPlay()
+                try await player.play()
+                refresh()
+            } catch {
+                // Fallback: the system Music player plays immediately, without leaving Sharelist.
+                let sys = SystemMusicPlayer.shared
+                do {
+                    sys.queue = MusicPlayer.Queue(for: items, startingAt: items.first)
+                    try await sys.play()
+                    usingSystem = true
+                    isPlaying = true
+                } catch let e2 {
+                    nowTitle = nil
+                    lastError = "\(error.localizedDescription) / \(e2.localizedDescription)"
+                    open(song.url(for: .apple))
+                }
+            }
         } catch {
-            open(song.url(for: .apple))   // no subscription / region issue → open Music app
+            nowTitle = nil
+            lastError = error.localizedDescription
+            open(song.url(for: .apple))
         }
+    }
+
+    private static func search(_ s: Song) async -> MusicKit.Song? {
+        var r = MusicCatalogSearchRequest(term: "\(s.title) \(s.artist)", types: [MusicKit.Song.self])
+        r.limit = 1
+        return try? await r.response().songs.first
     }
 
     func toggle() {
         Haptic.soft()
         Task {
+            if usingSystem {
+                let sp = SystemMusicPlayer.shared
+                if sp.state.playbackStatus == .playing { sp.pause(); isPlaying = false } else { try? await sp.play(); isPlaying = true }
+                return
+            }
             if player.state.playbackStatus == .playing { player.pause() } else { try? await player.play() }
             refresh()
         }
@@ -65,7 +105,10 @@ final class Player {
 
     func next() {
         Haptic.soft()
-        Task { try? await player.skipToNextEntry(); refresh() }
+        Task {
+            if usingSystem { try? await SystemMusicPlayer.shared.skipToNextEntry(); return }
+            try? await player.skipToNextEntry(); refresh()
+        }
     }
 
     func stop() {

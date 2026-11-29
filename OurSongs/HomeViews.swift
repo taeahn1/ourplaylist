@@ -178,7 +178,7 @@ struct Mosaic: View {
         GeometryReader { g in
             let s = g.size.width
             ZStack {
-                if let cover, let img = UIImage(contentsOfFile: cover.path) {
+                if let cover, let img = ImageCache.load(cover) {
                     Image(uiImage: img).resizable().scaledToFill().frame(width: s, height: s).clipped()
                 } else if urls.count >= 4 {
                     VStack(spacing: 0) {
@@ -230,5 +230,16 @@ struct NavBar<Trailing: View>: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 52)
+    }
+}
+
+/// Decoded cover photos, so lists and transitions don't re-read JPEGs every frame.
+enum ImageCache {
+    private static let cache = NSCache<NSString, UIImage>()
+    static func load(_ url: URL) -> UIImage? {
+        if let i = cache.object(forKey: url.path as NSString) { return i }
+        guard let i = UIImage(contentsOfFile: url.path)?.preparingForDisplay() else { return nil }
+        cache.setObject(i, forKey: url.path as NSString)
+        return i
     }
 }
