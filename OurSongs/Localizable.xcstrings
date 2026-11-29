@@ -1580,6 +1580,96 @@
           }
         }
       }
+    },
+    "Who are you?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나는 누구인가요?"
+          }
+        }
+      }
+    },
+    "Your name and character show next to the songs you add": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가한 노래 옆에 내 별명과 캐릭터가 표시돼요"
+          }
+        }
+      }
+    },
+    "Your nickname": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 별명"
+          }
+        }
+      }
+    },
+    "My nickname": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 별명"
+          }
+        }
+      }
+    },
+    "%@ added this": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@님이 추가"
+          }
+        }
+      }
+    },
+    "%@ liked this": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@님이 좋아해요"
+          }
+        }
+      }
+    },
+    "%@ liked %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@님이 %2$@ 좋아함"
+          }
+        }
+      }
+    },
+    "%@ added %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@님이 %2$@ 추가함"
+          }
+        }
+      }
+    },
+    "This playlist is private or empty": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비공개이거나 빈 플레이리스트예요"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

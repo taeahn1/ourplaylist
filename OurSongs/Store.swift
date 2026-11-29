@@ -25,7 +25,10 @@ final class Store {
     static let maxMembers = 8
 
     var onboarded: Bool { didSet { defaults.set(onboarded, forKey: "onboarded") } }
-    var myEmoji: String { didSet { defaults.set(myEmoji, forKey: "myEmoji") } }
+    var myEmoji: String { didSet { defaults.set(myEmoji, forKey: "myEmoji"); profileChanged() } }
+    var myName: String { didSet { defaults.set(myName, forKey: "myName"); profileChanged() } }
+    /// userID → latest nickname + character (from per-group Member records).
+    var people: [String: Person] = [:]
     var myApp: MusicApp { didSet { defaults.set(myApp.rawValue, forKey: "myApp") } }
     var lastPlaylistID: String? { didSet { defaults.set(lastPlaylistID, forKey: "lastPlaylist") } }
 
@@ -39,14 +42,18 @@ final class Store {
         let args = ProcessInfo.processInfo.arguments
         demo = args.contains("-demo")
         if args.contains("-reset") {
-            for k in ["onboarded", "myEmoji", "myApp", "lastPlaylist"] { UserDefaults.standard.removeObject(forKey: k) }
+            for k in ["onboarded", "myEmoji", "myName", "myApp", "lastPlaylist"] { UserDefaults.standard.removeObject(forKey: k) }
         }
         onboarded = defaults.bool(forKey: "onboarded")
         myEmoji = defaults.string(forKey: "myEmoji") ?? "🐰"
+        myName = defaults.string(forKey: "myName") ?? ""
         myApp = MusicApp(rawValue: defaults.string(forKey: "myApp") ?? "") ?? .apple
         lastPlaylistID = defaults.string(forKey: "lastPlaylist")
         if demo {
             myID = "me"
+            myName = myName.isEmpty ? "Alex" : myName
+            people = ["partner": Person(id: "partner", name: "Sam", emoji: "🐻", spaces: ["s1"]),
+                      "me": Person(id: "me", name: "Alex", emoji: "🐰", spaces: ["s1", "s2"])]
             spaces = Demo.spaces; playlists = Demo.playlists; songs = Demo.songs
             likes = songs.filter { $0.hearts > 0 }.map {
                 let mine = $0.addedByID == "me"
@@ -68,13 +75,23 @@ final class Store {
         }
     }
     func space(of playlist: Playlist) -> Space? { spaces.first { $0.id == playlist.spaceID } }
-    func members(of space: Space) -> [String] {
+    /// Who is in a group: me first, then everyone with a profile or a song there.
+    func people(in space: Space) -> [Person] {
         let ids = Set(playlists(in: space).map(\.id))
-        var seen: [String] = []
-        for s in songs where ids.contains(s.playlistID) && !seen.contains(s.addedBy) { seen.append(s.addedBy) }
-        if !seen.contains(myEmoji) { seen.insert(myEmoji, at: 0) }
-        return Array(seen.prefix(8))
+        var order: [String] = [myID]
+        for p in people.values where p.spaces.contains(space.id) && !order.contains(p.id) { order.append(p.id) }
+        for s in songs where ids.contains(s.playlistID) && !s.addedByID.isEmpty && !order.contains(s.addedByID) { order.append(s.addedByID) }
+        return order.prefix(8).map { person($0, fallbackEmoji: songs.first { s in s.addedByID == $0 }?.addedBy ?? "💕") }
     }
+    func members(of space: Space) -> [String] { people(in: space).map(\.emoji) }
+
+    /// Display identity for a user id (latest nickname + character).
+    func person(_ id: String, fallbackEmoji: String = "💕") -> Person {
+        if id == myID || id.isEmpty && false { return Person(id: id, name: myName, emoji: myEmoji) }
+        if let p = people[id] { return p }
+        return Person(id: id, name: "", emoji: fallbackEmoji)
+    }
+    func author(of s: Song) -> Person { s.addedByID.isEmpty ? Person(id: "", name: "", emoji: s.addedBy) : person(s.addedByID, fallbackEmoji: s.addedBy) }
     func covers(for playlist: Playlist) -> [URL] {
         Array(songs(in: playlist).compactMap(\.artworkURL).prefix(4))
     }
@@ -101,6 +118,7 @@ final class Store {
         defer { isLoading = false }
         if myID.isEmpty { await resolveMyID() }
         var newSpaces: [Space] = [], newPlaylists: [Playlist] = [], newSongs: [Song] = [], newLikes: [Like] = []
+        var newPeople: [String: Person] = [:]
         for (db, owner) in [(privateDB, true), (sharedDB, false)] {
             guard let zones = try? await db.allRecordZones() else { continue }
             for zone in zones where zone.zoneID.zoneName != CKRecordZone.ID.defaultZoneName {
@@ -125,6 +143,12 @@ final class Store {
                         if let s = Self.song(from: rec) { newSongs.append(s) }
                     case "Like":
                         if let l = Self.like(from: rec) { newLikes.append(l) }
+                    case "Member":
+                        if let u = rec["user"] as? String {
+                            var p = newPeople[u] ?? Person(id: u, name: rec["name"] as? String ?? "", emoji: rec["emoji"] as? String ?? "💕")
+                            p.spaces.insert(space.id)
+                            newPeople[u] = p
+                        }
                     case CKRecord.SystemType.share:
                         if let share = rec as? CKShare {
                             space.memberCount = max(1, share.participants.filter { $0.acceptanceStatus == .accepted }.count)
@@ -141,6 +165,8 @@ final class Store {
         announce(newSongs: newSongs, newLikes: newLikes, oldSongIDs: oldSongs, oldLikeIDs: oldLikes)
         songs = newSongs
         likes = newLikes
+        people = newPeople
+        await ensureMyProfile()
         announceReady = true
         writeSnapshot()
         await autoSyncAppleMusic()
@@ -172,7 +198,7 @@ final class Store {
             }
         }
         if let last = lastPlaylistID, let i = items.firstIndex(where: { $0.id == last }) { items.insert(items.remove(at: i), at: 0) }
-        Snapshot(myEmoji: myEmoji, myID: myID, lastPlaylistID: lastPlaylistID, playlists: items).save()
+        Snapshot(myEmoji: myEmoji, myName: myName, myID: myID, lastPlaylistID: lastPlaylistID, playlists: items).save()
     }
 
     /// Apple Music listeners: keep every playlist mirrored in their library, quietly, on each refresh.

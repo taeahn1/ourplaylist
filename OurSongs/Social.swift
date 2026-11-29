@@ -4,6 +4,17 @@ import UserNotifications
 import UIKit
 
 /// One like = one record (id: like-<songID>-<userID>). One per person per song, removable.
+/// A member's public profile inside a group.
+struct Person: Identifiable, Hashable {
+    var id: String
+    var name: String
+    var emoji: String
+    var spaces: Set<String> = []
+    /// "🐻 Jiwoo" or just "🐻" when no nickname.
+    var label: String { name.isEmpty ? emoji : "\(emoji) \(name)" }
+    var displayName: String { name.isEmpty ? emoji : name }
+}
+
 struct Like: Identifiable, Hashable {
     var id: String
     var songID: String
@@ -25,6 +36,31 @@ struct Activity: Identifiable, Hashable {
 }
 
 extension Store {
+    // MARK: Profile (nickname + character) — one Member record per group, updated everywhere
+
+    func profileChanged() {
+        guard !demo, announceReady else { return }
+        Task { await saveMyProfile(force: true) }
+    }
+
+    func ensureMyProfile() async { await saveMyProfile(force: false) }
+
+    private func saveMyProfile(force: Bool) async {
+        guard !myID.isEmpty else { return }
+        for sp in spaces {
+            guard let z = sp.zoneID else { continue }
+            let mine = people[myID]
+            let upToDate = mine?.spaces.contains(sp.id) == true && mine?.name == myName && mine?.emoji == myEmoji
+            if upToDate && !force { continue }
+            let r = CKRecord(recordType: "Member", recordID: .init(recordName: "member-\(myID)", zoneID: z))
+            r["user"] = myID; r["name"] = myName; r["emoji"] = myEmoji
+            await save(r, in: sp, overwrite: true)
+            var p = people[myID] ?? Person(id: myID, name: myName, emoji: myEmoji)
+            p.name = myName; p.emoji = myEmoji; p.spaces.insert(sp.id)
+            people[myID] = p
+        }
+    }
+
     // MARK: Identity
 
     /// Stable per-iCloud-user id (CloudKit user record name). Demo: fixed.
@@ -102,13 +138,15 @@ extension Store {
         let mySongs = Set(newSongs.filter { $0.addedByID == myID }.map(\.id))
         for s in newSongs where !oldSongIDs.contains(s.id) && s.addedByID != myID && !s.addedByID.isEmpty {
             let pl = playlists.first { $0.id == s.playlistID }?.name ?? "Sharelist"
-            let body = s.note.isEmpty ? String(localized: "\(s.addedBy) added “\(s.title)” to \(pl)")
-                                      : String(localized: "\(s.addedBy) added “\(s.title)” — \(s.note)")
+            let who = author(of: s).label
+            let body = s.note.isEmpty ? String(localized: "\(who) added “\(s.title)” to \(pl)")
+                                      : String(localized: "\(who) added “\(s.title)” — \(s.note)")
             Self.notify(id: s.id, title: pl, body: body, playlistID: s.playlistID)
         }
         for l in newLikes where !oldLikeIDs.contains(l.id) && l.user != myID && mySongs.contains(l.songID) {
             let title = newSongs.first { $0.id == l.songID }?.title ?? ""
-            Self.notify(id: l.id, title: "💕", body: String(localized: "\(l.emoji) liked “\(title)”"), playlistID: l.playlistID)
+            let who = person(l.user, fallbackEmoji: l.emoji).label
+            Self.notify(id: l.id, title: "💕", body: String(localized: "\(who) liked “\(title)”"), playlistID: l.playlistID)
         }
     }
 

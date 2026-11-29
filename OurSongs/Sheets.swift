@@ -27,7 +27,7 @@ struct SongSheet: View {
 
             if !current.note.isEmpty {
                 HStack(spacing: 8) {
-                    Avatar(id: current.addedBy, size: 22)
+                    Avatar(id: store.author(of: current).emoji, size: 22)
                     Text(current.note).foregroundStyle(DS.text2)
                 }
                 .font(.ds(15, .medium))
@@ -36,8 +36,8 @@ struct SongSheet: View {
                 .padding(.top, 16)
             } else {
                 HStack(spacing: 6) {
-                    Avatar(id: current.addedBy, size: 22)
-                    Text("added this").font(.ds(14, .medium)).foregroundStyle(DS.text3)
+                    Avatar(id: store.author(of: current).emoji, size: 22)
+                    Text("\(store.author(of: current).displayName) added this").font(.ds(14, .medium)).foregroundStyle(DS.text3)
                 }
                 .padding(.top, 14)
             }
@@ -50,11 +50,12 @@ struct SongSheet: View {
                 .padding(.top, 8)
             }
 
-            let likers = store.likes(for: current).map(\.emoji)
+            let likers = store.likes(for: current).map { store.person($0.user, fallbackEmoji: $0.emoji) }
             if !likers.isEmpty {
                 HStack(spacing: 6) {
-                    HStack(spacing: -6) { ForEach(Array(likers.enumerated()), id: \.offset) { Avatar(id: $0.element, size: 22) } }
-                    Text("liked this").font(.ds(13, .medium)).foregroundStyle(DS.text3)
+                    HStack(spacing: -6) { ForEach(likers) { Avatar(id: $0.emoji, size: 22) } }
+                    Text("\(likers.map(\.displayName).joined(separator: ", ")) liked this")
+                        .font(.ds(13, .medium)).foregroundStyle(DS.text3).lineLimit(1)
                 }
                 .padding(.top, 12)
             }

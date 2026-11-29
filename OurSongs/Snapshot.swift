@@ -15,6 +15,7 @@ struct Snapshot: Codable {
         var isOwner: Bool
     }
     var myEmoji: String
+    var myName: String = ""
     var myID: String
     var lastPlaylistID: String?
     var playlists: [Item]

@@ -31,6 +31,9 @@ final class ScreenshotTests: XCTestCase {
         shot(app, "02_app")
         tap(app.buttons["onboardingNext"])
         tap(app.buttons["emoji-🐻"])
+        let nick = app.textFields["nicknameField"]
+        tap(nick)
+        nick.typeText("Sam")
         shot(app, "03_emoji")
         tap(app.buttons["onboardingNext"])
         shot(app, "04_kind")

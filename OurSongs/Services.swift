@@ -155,15 +155,18 @@ enum LinkImport {
         func q(_ k: String) -> String? { comps?.queryItems?.first { $0.name == k }?.value }
 
         if host.contains("music.apple.com") {
-            if url.path.contains("/playlist/") { return await applePlaylist(id: url.lastPathComponent) }
+            if url.path.contains("/playlist/") { return await applePlaylist(id: url.lastPathComponent, url: url) }
             let id = q("i") ?? (url.path.contains("/song/") ? url.lastPathComponent : nil)
             if let id, let s = await lookup(id: id) { return .song(s) }
             return .failed(String(localized: "Couldn’t find that song"))
         }
         if host.contains("youtube.com") || host == "youtu.be" {
             let vid = host == "youtu.be" ? url.lastPathComponent : q("v")
+            if let list = q("list"), vid == nil || url.path.contains("playlist"), !list.hasPrefix("RD") {
+                return await youtubePlaylist(list)
+            }
             guard let vid, !vid.isEmpty else {
-                return .failed(String(localized: "YouTube playlists aren’t supported yet — share a single song"))
+                return .failed(String(localized: "Couldn’t read that link"))
             }
             guard let meta = await oembed("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(vid)") else {
                 return .failed(String(localized: "Couldn’t read that link"))
@@ -226,8 +229,98 @@ enum LinkImport {
                     appleMusicID: String(tid))
     }
 
+    // MARK: YouTube / YouTube Music playlists (public or unlisted)
+
+    private static let desktopUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+
+    private static func youtubePlaylist(_ list: String) async -> Outcome {
+        guard let u = URL(string: "https://www.youtube.com/playlist?list=\(list)") else { return .failed(String(localized: "Couldn’t read that link")) }
+        var req = URLRequest(url: u)
+        req.setValue(desktopUA, forHTTPHeaderField: "User-Agent")
+        req.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+        guard let (d, _) = try? await URLSession.shared.data(for: req), let html = String(data: d, encoding: .utf8) else {
+            return .failed(String(localized: "Couldn’t read that link"))
+        }
+        let name = firstMatch(#""playlistMetadataRenderer":\{"title":"([^"]+)""#, in: html) ?? "YouTube playlist"
+        var ids: [String] = []
+        for m in allMatches(#""videoId":"([A-Za-z0-9_-]{11})""#, in: html) where !ids.contains(m) { ids.append(m) }
+        ids = Array(ids.prefix(100))
+        guard !ids.isEmpty else { return .failed(String(localized: "This playlist is private or empty")) }
+        var found = [Int: Song]()
+        await withTaskGroup(of: (Int, Song?).self) { g in
+            var next = 0
+            func add() { let i = next; next += 1; g.addTask { (i, await song(fromVideo: ids[i])) } }
+            for _ in 0..<min(8, ids.count) { add() }
+            while let (i, s) = await g.next() {
+                if let s { found[i] = s }
+                if next < ids.count { add() }
+            }
+        }
+        let songs = (0..<ids.count).compactMap { found[$0] }
+        return songs.isEmpty ? .failed(String(localized: "Couldn’t read that link")) : .playlist(name: name.htmlDecoded, songs: songs)
+    }
+
+    private static func song(fromVideo vid: String) async -> Song? {
+        guard let meta = await oembed("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(vid)") else { return nil }
+        let artist = (meta.author ?? "").replacingOccurrences(of: " - Topic", with: "")
+        var s = await bestMatch(title: clean(meta.title), artist: artist) ?? Song(title: clean(meta.title), artist: artist)
+        s.youtubeVideoID = vid
+        return s
+    }
+
+    private static func firstMatch(_ pattern: String, in s: String) -> String? { allMatches(pattern, in: s).first }
+    private static func allMatches(_ pattern: String, in s: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return re.matches(in: s, range: NSRange(s.startIndex..., in: s)).compactMap {
+            Range($0.range(at: 1), in: s).map { String(s[$0]) }
+        }
+    }
+
+    // MARK: Apple Music playlists
+
     @MainActor
-    private static func applePlaylist(id: String) async -> Outcome {
+    private static func applePlaylist(id: String, url: URL) async -> Outcome {
+        let official = await applePlaylistOfficial(id: id)
+        if case .playlist = official { return official }
+        // User-shared playlists (pl.u-…) often aren't readable via the catalog API → read the public page.
+        return await applePlaylistFromWeb(url) ?? official
+    }
+
+    private static func applePlaylistFromWeb(_ url: URL) async -> Outcome? {
+        var req = URLRequest(url: url)
+        req.setValue(desktopUA, forHTTPHeaderField: "User-Agent")
+        guard let (d, _) = try? await URLSession.shared.data(for: req), let html = String(data: d, encoding: .utf8),
+              let json = firstMatch(#"<script[^>]*application/ld\+json[^>]*>(.*?)</script>"#, in: html.replacingOccurrences(of: "\n", with: " ")),
+              let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let tracks = obj["track"] as? [[String: Any]], !tracks.isEmpty else { return nil }
+        let name = obj["name"] as? String ?? "Apple Music"
+        let ids = tracks.compactMap { ($0["url"] as? String).flatMap { URL(string: $0)?.lastPathComponent } }
+        var byID = [String: Song]()
+        for chunk in stride(from: 0, to: ids.count, by: 150).map({ Array(ids[$0..<min($0 + 150, ids.count)]) }) {
+            for s in await lookup(ids: chunk) { if let a = s.appleMusicID { byID[a] = s } }
+        }
+        let songs: [Song] = tracks.enumerated().map { i, t in
+            let id = i < ids.count ? ids[i] : nil
+            if let id, let s = byID[id] { return s }
+            return Song(title: t["name"] as? String ?? "", artist: "", appleMusicID: id)
+        }.filter { !$0.title.isEmpty }
+        return songs.isEmpty ? nil : .playlist(name: name, songs: songs)
+    }
+
+    private static func lookup(ids: [String]) async -> [Song] {
+        guard !ids.isEmpty, let u = URL(string: "https://itunes.apple.com/lookup?id=\(ids.joined(separator: ","))&entity=song"),
+              let (d, _) = try? await URLSession.shared.data(from: u),
+              let r = try? JSONDecoder().decode(Lookup.self, from: d) else { return [] }
+        return r.results.compactMap { x in
+            guard let tid = x.trackId else { return nil }
+            return Song(title: x.trackName ?? "", artist: x.artistName ?? "",
+                        artworkURL: x.artworkUrl100.flatMap { URL(string: $0.replacingOccurrences(of: "100x100", with: "600x600")) },
+                        appleMusicID: String(tid))
+        }
+    }
+
+    @MainActor
+    private static func applePlaylistOfficial(id: String) async -> Outcome {
         if MusicAuthorization.currentStatus == .notDetermined { _ = await MusicAuthorization.request() }
         do {
             let req = MusicCatalogResourceRequest<MusicKit.Playlist>(matching: \.id, equalTo: MusicItemID(id))
@@ -283,5 +376,14 @@ enum YouTubeExport {
             }
         }
         return URL(string: "https://music.youtube.com/watch?v=\(first)")!
+    }
+}
+
+extension String {
+    /// Minimal HTML entity decoding for titles scraped from pages.
+    var htmlDecoded: String {
+        var s = self
+        for (k, v) in ["&amp;": "&", "&quot;": "\"", "&#39;": "'", "&lt;": "<", "&gt;": ">", "\\u0026": "&"] { s = s.replacingOccurrences(of: k, with: v) }
+        return s
     }
 }

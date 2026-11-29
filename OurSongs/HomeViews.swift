@@ -53,7 +53,7 @@ struct SpaceView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("\(space.emoji) \(space.name)").font(.ds(30, .bold)).foregroundStyle(DS.text)
-                    MemberRow(members: store.members(of: space))
+                    MemberRow(people: store.people(in: space))
                 }
                 .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 24)
 
@@ -113,15 +113,19 @@ struct SpaceView: View {
 }
 
 struct MemberRow: View {
-    let members: [String]
+    let people: [Person]
     var body: some View {
-        HStack(spacing: -6) {
-            ForEach(Array(members.enumerated()), id: \.offset) { _, m in
-                Avatar(id: m, size: 26)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(.white))
-                    .overlay(Circle().stroke(DS.bg, lineWidth: 2))
+        HStack(spacing: 10) {
+            HStack(spacing: -6) {
+                ForEach(people) { p in
+                    Avatar(id: p.emoji, size: 26)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(.white))
+                        .overlay(Circle().stroke(DS.bg, lineWidth: 2))
+                }
             }
+            Text(people.map(\.displayName).joined(separator: ", "))
+                .font(.ds(14, .medium)).foregroundStyle(DS.text3).lineLimit(1)
         }
     }
 }

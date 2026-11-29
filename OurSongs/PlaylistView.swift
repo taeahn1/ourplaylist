@@ -63,6 +63,7 @@ struct PlaylistView: View {
             } else {
                 ForEach(list) { song in
                     SongRow(song: song,
+                            author: store.author(of: song),
                             likes: store.likes(for: song).map(\.emoji),
                             liked: store.iLiked(song),
                             playing: player.nowSongID == song.id && player.visible,
@@ -410,6 +411,7 @@ extension View {
 
 struct SongRow: View {
     let song: Song
+    var author: Person? = nil
     var likes: [String] = []
     var liked: Bool = false
     var playing: Bool = false
@@ -432,7 +434,11 @@ struct SongRow: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(song.title).font(.ds(16, .semibold)).foregroundStyle(playing ? DS.accent : DS.text).lineLimit(1)
                         HStack(spacing: 5) {
-                            Avatar(id: song.addedBy, size: 16)
+                            Avatar(id: author?.emoji ?? song.addedBy, size: 16)
+                            if let n = author?.name, !n.isEmpty {
+                                Text(n).font(.ds(13, .semibold)).foregroundStyle(DS.text2).lineLimit(1)
+                                Text("·").font(.ds(13)).foregroundStyle(DS.text3)
+                            }
                             Text(song.artist).font(.ds(14)).foregroundStyle(DS.text3).lineLimit(1)
                         }
                         if !song.note.isEmpty {

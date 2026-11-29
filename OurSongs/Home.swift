@@ -200,7 +200,13 @@ struct HomeView: View {
 }
 
 struct FeedRow: View {
+    @Environment(Store.self) private var store
     let activity: Activity
+    private var who: Person {
+        activity.kind == .liked
+            ? (store.likes.first { "l-\($0.id)" == activity.id }.map { store.person($0.user, fallbackEmoji: $0.emoji) } ?? Person(id: "", name: "", emoji: activity.who))
+            : store.author(of: song)
+    }
     let song: Song
     let playlist: Playlist?
     let onTap: () -> Void
@@ -210,7 +216,7 @@ struct FeedRow: View {
             HStack(alignment: .top, spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
                     Artwork(url: song.artworkURL, size: 48, radius: 12)
-                    Avatar(id: activity.who, size: 24)
+                    Avatar(id: who.emoji, size: 24)
                         .background(Circle().fill(.white).frame(width: 27, height: 27))
                         .offset(x: 6, y: 6)
                 }
@@ -218,9 +224,9 @@ struct FeedRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Group {
                         if activity.kind == .liked {
-                            Text("liked \(Text(song.title).fontWeight(.semibold).foregroundStyle(DS.text))")
+                            Text("\(who.displayName) liked \(Text(song.title).fontWeight(.semibold).foregroundStyle(DS.text))")
                         } else {
-                            Text("added \(Text(song.title).fontWeight(.semibold).foregroundStyle(DS.text))")
+                            Text("\(who.displayName) added \(Text(song.title).fontWeight(.semibold).foregroundStyle(DS.text))")
                         }
                     }
                     .font(.ds(15)).foregroundStyle(DS.text2).lineLimit(1)

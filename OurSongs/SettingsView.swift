@@ -21,6 +21,15 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 28) {
                 Text("Settings").font(.ds(26, .bold)).foregroundStyle(DS.text).padding(.top, 36)
 
+                section("My nickname") {
+                    VStack(spacing: 8) {
+                        TextField("Your nickname", text: $store.myName)
+                            .font(.ds(20, .semibold)).foregroundStyle(DS.text)
+                            .submitLabel(.done)
+                        Rectangle().fill(DS.line).frame(height: 1)
+                    }
+                }
+
                 section("My character") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
                         ForEach(Characters.all, id: \.self) { e in

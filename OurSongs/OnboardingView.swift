@@ -8,6 +8,8 @@ struct OnboardingView: View {
     @State private var step = 0
     @State private var app: MusicApp = .apple
     @State private var emoji = "🐰"
+    @State private var name = ""
+    @FocusState private var nameFocused: Bool
     @State private var kind = 0
     @State private var busy = false
     @State private var appear = false
@@ -34,7 +36,8 @@ struct OnboardingView: View {
             .padding(.top, 12)
             Spacer(minLength: 0)
             BottomCTA {
-                PrimaryButton(title: step == 0 ? "Get started" : step == 3 ? "Start" : "Next", loading: busy) { next() }
+                PrimaryButton(title: step == 0 ? "Get started" : step == 3 ? "Start" : "Next",
+                              enabled: step != 2 || !name.trimmingCharacters(in: .whitespaces).isEmpty, loading: busy) { next() }
                     .accessibilityIdentifier("onboardingNext")
             }
         }
@@ -73,6 +76,7 @@ struct OnboardingView: View {
         Task {
             store.myApp = app
             store.myEmoji = emoji
+            store.myName = name.trimmingCharacters(in: .whitespaces)
             let k = kinds[kind]
             let space = await store.createSpace(name: String(localized: String.LocalizationValue(k.name)), emoji: k.emoji)
             let firstName = kind == 0 ? String(localized: "Our songs") : kind == 1 ? String(localized: "Shared mix") : String(localized: "Favorites")
@@ -142,7 +146,16 @@ struct OnboardingView: View {
 
     private var emojiStep: some View {
         VStack(alignment: .leading, spacing: 32) {
-            header("Pick your character", "It shows next to the songs you add")
+            header("Who are you?", "Your name and character show next to the songs you add")
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Your nickname", text: $name)
+                    .font(.ds(22, .semibold)).foregroundStyle(DS.text)
+                    .focused($nameFocused)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier("nicknameField")
+                Rectangle().fill(nameFocused ? DS.accent : DS.line).frame(height: nameFocused ? 2 : 1)
+            }
+            .animation(DS.spring, value: nameFocused)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                 ForEach(emojis, id: \.self) { e in
                     Button {
