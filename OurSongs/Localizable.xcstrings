@@ -720,6 +720,566 @@
           }
         }
       }
+    },
+    "Good morning": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 아침이에요"
+          }
+        }
+      }
+    },
+    "Good afternoon": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 오후예요"
+          }
+        }
+      }
+    },
+    "Good evening": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 저녁이에요"
+          }
+        }
+      }
+    },
+    "What are we\nlistening to?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘은 우리\n뭐 들을까?"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이어서 듣기"
+          }
+        }
+      }
+    },
+    "New from your people": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로운 소식"
+          }
+        }
+      }
+    },
+    "When someone adds or likes a song,\nit shows up here.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누군가 노래를 추가하거나 좋아하면\n여기에 보여요."
+          }
+        }
+      }
+    },
+    "Your groups": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 그룹"
+          }
+        }
+      }
+    },
+    "liked %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 좋아함"
+          }
+        }
+      }
+    },
+    "added %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 추가함"
+          }
+        }
+      }
+    },
+    "· 1 playlist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 플레이리스트 1개"
+          }
+        }
+      }
+    },
+    "· %lld playlists": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 플레이리스트 %lld개"
+          }
+        }
+      }
+    },
+    "Edit playlist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트 편집"
+          }
+        }
+      }
+    },
+    "Copy to group": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 그룹에 복사"
+          }
+        }
+      }
+    },
+    "Edit group": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹 편집"
+          }
+        }
+      }
+    },
+    "Delete group": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹 삭제"
+          }
+        }
+      }
+    },
+    "Leave group": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹 나가기"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘%@’을(를) 삭제할까요?"
+          }
+        }
+      }
+    },
+    "Leave “%@”?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘%@’에서 나갈까요?"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제"
+          }
+        }
+      }
+    },
+    "Leave": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나가기"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소"
+          }
+        }
+      }
+    },
+    "Songs in this playlist will be removed for everyone in the group.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹의 모든 사람에게서 이 플레이리스트의 노래가 삭제돼요."
+          }
+        }
+      }
+    },
+    "This removes the group and its playlists for everyone.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 사람에게서 그룹과 플레이리스트가 삭제돼요."
+          }
+        }
+      }
+    },
+    "You can rejoin with an invite link.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초대 링크로 다시 들어올 수 있어요."
+          }
+        }
+      }
+    },
+    "Like": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋아요"
+          }
+        }
+      }
+    },
+    "Unlike": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋아요 취소"
+          }
+        }
+      }
+    },
+    "liked this": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "님이 좋아해요"
+          }
+        }
+      }
+    },
+    "Choose a photo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 선택"
+          }
+        }
+      }
+    },
+    "Change photo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 변경"
+          }
+        }
+      }
+    },
+    "Remove photo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 삭제"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름"
+          }
+        }
+      }
+    },
+    "Emoji": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이모지"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장"
+          }
+        }
+      }
+    },
+    "Reading the link…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크를 읽는 중…"
+          }
+        }
+      }
+    },
+    "Add to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 추가"
+          }
+        }
+      }
+    },
+    "%lld songs found": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld곡을 찾았어요"
+          }
+        }
+      }
+    },
+    "Add %lld songs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld곡 추가"
+          }
+        }
+      }
+    },
+    "Added %lld songs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld곡을 추가했어요"
+          }
+        }
+      }
+    },
+    "Music link copied": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크를 복사했네요"
+          }
+        }
+      }
+    },
+    "Add it to this playlist?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 플레이리스트에 추가할까요?"
+          }
+        }
+      }
+    },
+    "Have a link from a music app?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 앱 링크가 있나요?"
+          }
+        }
+      }
+    },
+    "%lld songs together!": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "함께 %lld곡 달성!"
+          }
+        }
+      }
+    },
+    "Your playlist keeps growing 💕": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "우리 플리가 점점 커지고 있어요 💕"
+          }
+        }
+      }
+    },
+    "Copied to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 복사했어요"
+          }
+        }
+      }
+    },
+    "That doesn’t look like a music link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 링크가 아닌 것 같아요"
+          }
+        }
+      }
+    },
+    "Couldn’t find that song": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노래를 찾지 못했어요"
+          }
+        }
+      }
+    },
+    "YouTube playlists aren’t supported yet — share a single song": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유튜브 플레이리스트는 아직 지원하지 않아요. 노래 하나씩 공유해 주세요"
+          }
+        }
+      }
+    },
+    "Spotify playlists can’t be read — share a single song": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스포티파이 플레이리스트는 읽을 수 없어요. 노래 하나씩 공유해 주세요"
+          }
+        }
+      }
+    },
+    "Couldn’t read that link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크를 읽지 못했어요"
+          }
+        }
+      }
+    },
+    "Couldn’t find that playlist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트를 찾지 못했어요"
+          }
+        }
+      }
+    },
+    "Allow Apple Music access to import playlists": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트를 가져오려면 Apple Music 접근을 허용해 주세요"
+          }
+        }
+      }
+    },
+    "%@ added “%@” to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@님이 ‘%2$@’을(를) %3$@에 추가했어요"
+          }
+        }
+      }
+    },
+    "%@ added “%@” — %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@님이 ‘%2$@’ 추가 — %3$@"
+          }
+        }
+      }
+    },
+    "%@ liked “%@”": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@님이 ‘%2$@’을(를) 좋아해요"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

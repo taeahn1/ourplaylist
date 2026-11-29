@@ -5,20 +5,22 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 RAW, OUT = sys.argv[1], sys.argv[2]
 SIZES = {"iPhone16ProMax": (1320, 2868), "iPadPro13inchM4": (2064, 2752)}
-ORDER = ["1_playlist", "3_space", "2_song", "4_invite", "5_apps", "0_welcome"]
+ORDER = ["7_home", "1_playlist", "2_song", "3_space", "4_invite", "5_apps", "0_welcome"]
 CAP = {
     "en-US": {
+        "7_home": ("Made together.", "See what they added, and why."),
         "1_playlist": ("One playlist.", "Every music app."),
         "3_space": ("A space for us.", "As many playlists as you like."),
-        "2_song": ("Every song", "has a story."),
+        "2_song": ("Like the songs", "they picked for you."),
         "4_invite": ("Invite with", "one link."),
         "5_apps": ("Keep your app.", "Apple Music, YouTube Music, Spotify."),
         "0_welcome": ("Made for", "the two of you."),
     },
     "ko": {
+        "7_home": ("함께 만드는 플리,", "무슨 노래를, 왜 골랐는지까지."),
         "1_playlist": ("플리는 하나로,", "음악 앱은 각자."),
         "3_space": ("우리만의 공간에", "플리를 원하는 만큼."),
-        "2_song": ("노래마다", "우리 이야기."),
+        "2_song": ("골라준 노래에", "좋아요 한 번."),
         "4_invite": ("링크 하나로", "바로 초대."),
         "5_apps": ("쓰던 앱 그대로.", "애플뮤직 · 유튜브뮤직 · 스포티파이"),
         "0_welcome": ("둘을 위해", "만들었어요."),
