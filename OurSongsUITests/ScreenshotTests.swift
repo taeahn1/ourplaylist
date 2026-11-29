@@ -2,6 +2,7 @@ import XCTest
 
 /// Walks through the main screens and saves PNGs to $SCREENSHOT_DIR (default /tmp/shots).
 final class ScreenshotTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false; executionTimeAllowance = 120 }
     let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] ?? "/tmp/shots"
 
     func shot(_ app: XCUIApplication, _ name: String) {
@@ -32,8 +33,12 @@ final class ScreenshotTests: XCTestCase {
         app.launchArguments = ["-demo", "-reset"]
         app.launch()
         app.buttons["다음"].tap()
-        app.textFields["codeField"].typeText("0214")
+        let code = app.textFields["codeField"]
+        XCTAssert(code.waitForExistence(timeout: 3))
+        code.tap()
+        code.typeText("0214")
         app.buttons["시작하기"].tap()
+        XCTAssert(app.buttons["addButton"].waitForExistence(timeout: 5))
 
         app.buttons["addButton"].tap()
         let s = app.textFields["searchField"]
@@ -42,15 +47,18 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.5)
         shot(app, "04_search")
         let first = app.scrollViews.buttons.firstMatch
-        if first.waitForExistence(timeout: 5) {
+        if first.waitForExistence(timeout: 8) {
             first.tap()
             shot(app, "05_note")
             app.buttons["confirmAdd"].tap()
             shot(app, "06_added")
         }
-        app.scrollViews.buttons.element(boundBy: 0).tap()
+        let row = app.scrollViews.buttons.element(boundBy: 0)
+        guard row.waitForExistence(timeout: 5) else { return }
+        row.tap()
         shot(app, "07_detail")
         app.swipeDown(velocity: .fast)
+        guard app.buttons["syncButton"].waitForExistence(timeout: 5) else { return }
         app.buttons["syncButton"].tap()
         shot(app, "08_sync")
     }

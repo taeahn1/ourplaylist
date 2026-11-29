@@ -17,7 +17,7 @@ enum SearchService {
             .init(name: "term", value: term),
             .init(name: "media", value: "music"),
             .init(name: "entity", value: "song"),
-            .init(name: "country", value: "KR"),
+            .init(name: "country", value: "US"),
             .init(name: "limit", value: "30"),
         ]
         let (data, _) = try await URLSession.shared.data(from: c.url!)
