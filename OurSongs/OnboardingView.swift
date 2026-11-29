@@ -80,6 +80,7 @@ struct OnboardingView: View {
             Haptic.success()
             store.lastPlaylistID = playlist.id
             onFinish(space, playlist)
+            Store.requestNotificationPermission()
             store.onboarded = true
             busy = false
         }

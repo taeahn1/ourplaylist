@@ -39,25 +39,36 @@ struct SongSheet: View {
                 .padding(.top, 14)
             }
 
+            let likers = store.likes(for: current).map(\.emoji)
+            if !likers.isEmpty {
+                HStack(spacing: 6) {
+                    HStack(spacing: -6) { ForEach(Array(likers.enumerated()), id: \.offset) { Avatar(id: $0.element, size: 22) } }
+                    Text("liked this").font(.ds(13, .medium)).foregroundStyle(DS.text3)
+                }
+                .padding(.top, 12)
+            }
+
             Spacer(minLength: 20)
 
             HStack(spacing: 10) {
+                let liked = store.iLiked(current)
                 Button {
                     Haptic.soft()
-                    burst += 1
-                    Task { await store.heart(current) }
+                    if !liked { burst += 1 }
+                    Task { await store.toggleLike(current) }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "heart.fill")
+                        Image(systemName: liked ? "heart.fill" : "heart")
                             .symbolEffect(.bounce, value: burst)
-                        Text("\(current.hearts)").monospacedDigit().contentTransition(.numericText())
+                            .contentTransition(.symbolEffect(.replace))
+                        Text("\(store.likeCount(current))").monospacedDigit().contentTransition(.numericText())
                     }
                     .font(.ds(17, .semibold)).foregroundStyle(DS.accent)
                     .frame(width: 92, height: 56)
                     .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(PressableStyle(scale: 0.92))
-                .animation(DS.spring, value: current.hearts)
+                .animation(DS.spring, value: store.likeCount(current))
                 .accessibilityIdentifier("heart")
 
                 PrimaryButton(title: "Play in \(store.myApp.name)") { openURL(current.url(for: store.myApp)) }

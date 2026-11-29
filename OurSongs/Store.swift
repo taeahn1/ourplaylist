@@ -1,6 +1,7 @@
 import Foundation
 import CloudKit
 import Observation
+import MusicKit
 
 /// Data layer. Each Space is its own CloudKit record zone; sharing a Space shares the whole zone
 /// (all its playlists and songs) via one invite link. Owners read/write the private DB,
@@ -15,6 +16,12 @@ final class Store {
     var songs: [Song] = []
     var isLoading = false
     var banner: String?
+    var likes: [Like] = []
+    var myID: String = ""
+    var announceReady = false
+    var openPlaylistID: String?
+    var celebration: Int?   // 10 / 50 / 100 songs milestone
+    static let maxMembers = 8
 
     var onboarded: Bool { didSet { defaults.set(onboarded, forKey: "onboarded") } }
     var myEmoji: String { didSet { defaults.set(myEmoji, forKey: "myEmoji") } }
@@ -23,9 +30,9 @@ final class Store {
 
     let demo: Bool
     @ObservationIgnored private let defaults = UserDefaults.standard
-    @ObservationIgnored private lazy var container = CKContainer(identifier: "iCloud.io.github.taeahn1.sharelist.data")
-    @ObservationIgnored private var privateDB: CKDatabase { container.privateCloudDatabase }
-    @ObservationIgnored private var sharedDB: CKDatabase { container.sharedCloudDatabase }
+    @ObservationIgnored lazy var container = CKContainer(identifier: "iCloud.io.github.taeahn1.sharelist.data")
+    @ObservationIgnored var privateDB: CKDatabase { container.privateCloudDatabase }
+    @ObservationIgnored var sharedDB: CKDatabase { container.sharedCloudDatabase }
 
     private init() {
         let args = ProcessInfo.processInfo.arguments
@@ -38,7 +45,13 @@ final class Store {
         myApp = MusicApp(rawValue: defaults.string(forKey: "myApp") ?? "") ?? .apple
         lastPlaylistID = defaults.string(forKey: "lastPlaylist")
         if demo {
+            myID = "me"; likes = Demo.likes
             spaces = Demo.spaces; playlists = Demo.playlists; songs = Demo.songs
+            likes = songs.filter { $0.hearts > 0 }.map {
+                let mine = $0.addedByID == "me"
+                return Like(id: "like-\($0.id)-x", songID: $0.id, playlistID: $0.playlistID,
+                            user: mine ? "partner" : "me", emoji: mine ? "🐻" : "🐰")
+            }
             if args.contains("-onboarded") { onboarded = true }
         }
     }
@@ -69,7 +82,8 @@ final class Store {
         guard !demo else { return }
         isLoading = true
         defer { isLoading = false }
-        var newSpaces: [Space] = [], newPlaylists: [Playlist] = [], newSongs: [Song] = []
+        if myID.isEmpty { await resolveMyID() }
+        var newSpaces: [Space] = [], newPlaylists: [Playlist] = [], newSongs: [Song] = [], newLikes: [Like] = []
         for (db, owner) in [(privateDB, true), (sharedDB, false)] {
             guard let zones = try? await db.allRecordZones() else { continue }
             for zone in zones where zone.zoneID.zoneName != CKRecordZone.ID.defaultZoneName {
@@ -82,13 +96,18 @@ final class Store {
                         space.name = rec["name"] as? String ?? space.name
                         space.emoji = rec["emoji"] as? String ?? space.emoji
                         space.createdAt = rec["createdAt"] as? Date ?? rec.creationDate ?? .now
+                        space.color = rec["color"] as? String ?? space.color
                     case "Playlist":
                         newPlaylists.append(Playlist(id: rec.recordID.recordName, spaceID: space.id,
                                                      name: rec["name"] as? String ?? "",
                                                      emoji: rec["emoji"] as? String ?? "🎵",
-                                                     createdAt: rec["createdAt"] as? Date ?? .now))
+                                                     createdAt: rec["createdAt"] as? Date ?? .now,
+                                                     color: rec["color"] as? String ?? "coral",
+                                                     coverURL: Self.persistCover(rec["cover"] as? CKAsset, id: rec.recordID.recordName)))
                     case "Song":
                         if let s = Self.song(from: rec) { newSongs.append(s) }
+                    case "Like":
+                        if let l = Self.like(from: rec) { newLikes.append(l) }
                     case CKRecord.SystemType.share:
                         if let share = rec as? CKShare {
                             space.memberCount = max(1, share.participants.filter { $0.acceptanceStatus == .accepted }.count)
@@ -100,8 +119,32 @@ final class Store {
             }
         }
         spaces = newSpaces.sorted { $0.createdAt < $1.createdAt }
+        let oldSongs = Set(songs.map(\.id)), oldLikes = Set(likes.map(\.id))
         playlists = newPlaylists
+        announce(newSongs: newSongs, newLikes: newLikes, oldSongIDs: oldSongs, oldLikeIDs: oldLikes)
         songs = newSongs
+        likes = newLikes
+        announceReady = true
+        await autoSyncAppleMusic()
+    }
+
+    /// Apple Music listeners: keep every playlist mirrored in their library, quietly, on each refresh.
+    private func autoSyncAppleMusic() async {
+        guard myApp == .apple, MusicAuthorization.currentStatus == .authorized else { return }
+        for p in playlists {
+            let list = songs(in: p)
+            guard !list.isEmpty else { continue }
+            _ = try? await AppleMusicSync.sync(list, name: p.name)
+        }
+    }
+
+    /// CKAsset files are temporary; copy to caches so AsyncImage can keep reading them.
+    private static func persistCover(_ asset: CKAsset?, id: String) -> URL? {
+        guard let src = asset?.fileURL else { return nil }
+        let dst = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("cover-\(id).jpg")
+        try? FileManager.default.removeItem(at: dst)
+        try? FileManager.default.copyItem(at: src, to: dst)
+        return dst
     }
 
     // MARK: Mutations (optimistic: UI first, cloud after)
@@ -124,23 +167,57 @@ final class Store {
     }
 
     @discardableResult
-    func createPlaylist(in space: Space, name: String, emoji: String) async -> Playlist {
-        let p = Playlist(spaceID: space.id, name: name, emoji: emoji)
+    func createPlaylist(in space: Space, name: String, emoji: String, color: String = "coral") async -> Playlist {
+        let p = Playlist(spaceID: space.id, name: name, emoji: emoji, color: color)
         playlists.append(p)
         guard !demo, let zoneID = space.zoneID else { return p }
-        let r = CKRecord(recordType: "Playlist", recordID: .init(recordName: p.id, zoneID: zoneID))
-        r["name"] = name; r["emoji"] = emoji; r["createdAt"] = p.createdAt
-        await save(r, in: space)
+        await save(playlistRecord(p, zoneID: zoneID), in: space)
         return p
     }
 
-    func renamePlaylist(_ p: Playlist, name: String, emoji: String) async {
-        guard let i = playlists.firstIndex(of: p) else { return }
-        playlists[i].name = name; playlists[i].emoji = emoji
+    /// Edit name / emoji / color / cover photo. coverData nil = keep, Data() = remove.
+    func updatePlaylist(_ p: Playlist, name: String, emoji: String, color: String, coverData: Data?) async {
+        guard let i = playlists.firstIndex(where: { $0.id == p.id }) else { return }
+        playlists[i].name = name; playlists[i].emoji = emoji; playlists[i].color = color
+        if let coverData {
+            if coverData.isEmpty { playlists[i].coverURL = nil }
+            else {
+                let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("cover-\(p.id)-\(UUID().uuidString.prefix(6)).jpg")
+                try? coverData.write(to: url)
+                playlists[i].coverURL = url
+            }
+        }
         guard !demo, let space = space(of: p), let zoneID = space.zoneID else { return }
-        let r = CKRecord(recordType: "Playlist", recordID: .init(recordName: p.id, zoneID: zoneID))
-        r["name"] = name; r["emoji"] = emoji; r["createdAt"] = p.createdAt
+        let updated = playlists[i]
+        let r = playlistRecord(updated, zoneID: zoneID)
         await save(r, in: space, overwrite: true)
+    }
+
+    func updateSpace(_ s: Space, name: String, emoji: String, color: String) async {
+        guard let i = spaces.firstIndex(where: { $0.id == s.id }) else { return }
+        spaces[i].name = name; spaces[i].emoji = emoji; spaces[i].color = color
+        guard !demo, let zoneID = s.zoneID else { return }
+        let r = CKRecord(recordType: "Space", recordID: .init(recordName: "space", zoneID: zoneID))
+        r["name"] = name; r["emoji"] = emoji; r["color"] = color; r["createdAt"] = s.createdAt
+        await save(r, in: s, overwrite: true)
+    }
+
+    /// Duplicate a playlist (with its songs) into another group.
+    func copy(_ p: Playlist, to target: Space) async {
+        let newP = await createPlaylist(in: target, name: p.name, emoji: p.emoji, color: p.color)
+        for s in songs(in: p).reversed() {
+            var c = s
+            c.hearts = 0
+            await add(c, to: newP, keepAuthor: true, celebrate: false)
+        }
+        banner = String(localized: "Copied to \(target.name)")
+    }
+
+    private func playlistRecord(_ p: Playlist, zoneID: CKRecordZone.ID) -> CKRecord {
+        let r = CKRecord(recordType: "Playlist", recordID: .init(recordName: p.id, zoneID: zoneID))
+        r["name"] = p.name; r["emoji"] = p.emoji; r["createdAt"] = p.createdAt; r["color"] = p.color
+        if let u = p.coverURL { r["cover"] = CKAsset(fileURL: u) } else { r["cover"] = nil }
+        return r
     }
 
     func deletePlaylist(_ p: Playlist) async {
@@ -152,14 +229,16 @@ final class Store {
         _ = try? await db(for: space).modifyRecords(saving: [], deleting: ids)
     }
 
-    func add(_ song: Song, to playlist: Playlist) async {
+    func add(_ song: Song, to playlist: Playlist, keepAuthor: Bool = false, celebrate: Bool = true) async {
         var s = song
         s.id = UUID().uuidString
         s.playlistID = playlist.id
-        s.addedBy = myEmoji
+        if !keepAuthor || s.addedBy.isEmpty { s.addedBy = myEmoji; s.addedByID = myID }
         s.addedAt = .now
         songs.append(s)
         lastPlaylistID = playlist.id
+        let n = songs(in: playlist).count
+        if celebrate, [10, 25, 50, 100, 200].contains(n) { celebration = n }
         guard !demo, let space = space(of: playlist), let zoneID = space.zoneID else { return }
         await save(record(for: s, zoneID: zoneID), in: space)
     }
@@ -230,12 +309,13 @@ final class Store {
 
     // MARK: Helpers
 
+    func spaceOfSong(_ song: Song) -> Space? { spaceOf(song) }
     private func spaceOf(_ song: Song) -> Space? {
         playlists.first { $0.id == song.playlistID }.flatMap(space(of:))
     }
-    private func db(for space: Space) -> CKDatabase { space.isOwner ? privateDB : sharedDB }
+    func db(for space: Space) -> CKDatabase { space.isOwner ? privateDB : sharedDB }
 
-    private func save(_ r: CKRecord, in space: Space, overwrite: Bool = false) async {
+    func save(_ r: CKRecord, in space: Space, overwrite: Bool = false) async {
         do {
             _ = try await db(for: space).modifyRecords(saving: [r], deleting: [],
                                                        savePolicy: overwrite ? .allKeys : .ifServerRecordUnchanged)
@@ -252,6 +332,7 @@ final class Store {
         r["isrc"] = s.isrc
         r["youtubeVideoID"] = s.youtubeVideoID
         r["addedBy"] = s.addedBy
+        r["addedByID"] = s.addedByID
         r["note"] = s.note
         r["addedAt"] = s.addedAt
         r["hearts"] = s.hearts
@@ -265,7 +346,7 @@ final class Store {
                     artworkURL: (r["artworkURL"] as? String).flatMap(URL.init(string:)),
                     appleMusicID: r["appleMusicID"] as? String, isrc: r["isrc"] as? String,
                     youtubeVideoID: r["youtubeVideoID"] as? String,
-                    addedBy: r["addedBy"] as? String ?? "💕", note: r["note"] as? String ?? "",
+                    addedBy: r["addedBy"] as? String ?? "💕", addedByID: r["addedByID"] as? String ?? "", note: r["note"] as? String ?? "",
                     addedAt: r["addedAt"] as? Date ?? .now, hearts: r["hearts"] as? Int ?? 0)
     }
 }

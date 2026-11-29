@@ -12,6 +12,7 @@ struct AddSongView: View {
     @State private var picked: Song?
     @State private var note = ""
     @FocusState private var focused: Bool
+    @State private var importText: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -22,6 +23,11 @@ struct AddSongView: View {
             }
         }
         .animation(DS.spring, value: picked)
+        .sheet(item: Binding(get: { importText.map { ImportText(text: $0) } }, set: { importText = $0?.text })) { it in
+            ImportSheet(playlist: playlist, text: it.text) { msg in onAdded(Song(title: msg, artist: "")); dismiss() }
+                .presentationDetents([.medium, .large])
+                .presentationCornerRadius(28)
+        }
         .background(DS.bg)
         .onAppear { focused = true }
     }
@@ -54,6 +60,22 @@ struct AddSongView: View {
             .background(DS.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 20)
             .animation(DS.spring, value: query.isEmpty)
+
+            HStack(spacing: 8) {
+                Image(systemName: "link").font(.ds(13, .bold)).foregroundStyle(DS.text3)
+                Text("Have a link from a music app?").font(.ds(14)).foregroundStyle(DS.text3)
+                Spacer()
+                PasteButton(payloadType: String.self) { items in
+                    if let t = items.first { importText = t }
+                }
+                .labelStyle(.titleOnly)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .tint(DS.accent)
+            }
+            .padding(.horizontal, 24).padding(.top, 12)
+            .opacity(query.isEmpty ? 1 : 0)
+            .frame(height: query.isEmpty ? nil : 0)
 
             ScrollView {
                 LazyVStack(spacing: 2) {

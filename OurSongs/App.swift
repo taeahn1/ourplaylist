@@ -1,6 +1,7 @@
 import SwiftUI
 import CloudKit
 import UIKit
+import UserNotifications
 
 @main
 struct SharelistApp: App {
@@ -23,7 +24,30 @@ struct SharelistApp: App {
 }
 
 // Accepting iCloud share links requires a scene delegate.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    /// CloudKit silent push: something changed in a shared group → reload and announce.
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        await Store.shared.load()
+        return .newData
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if let pid = response.notification.request.content.userInfo["playlist"] as? String {
+            await MainActor.run { Store.shared.openPlaylistID = pid }
+        }
+    }
+
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let c = UISceneConfiguration(name: nil, sessionRole: session.role)
@@ -70,7 +94,12 @@ struct RootView: View {
                         }
                 }
                 .transition(.opacity)
-                .task { await store.load(); restorePath() }
+                .task { await store.load(); restorePath(); await store.setupSubscriptions() }
+                .onChange(of: store.openPlaylistID) { _, pid in
+                    guard let pid, let pl = store.playlists.first(where: { $0.id == pid }) else { return }
+                    path = [.space(pl.spaceID), .playlist(pl.id)]
+                    store.openPlaylistID = nil
+                }
             } else {
                 OnboardingView { space, playlist in
                     path = [.space(space.id), .playlist(playlist.id)]
@@ -83,17 +112,7 @@ struct RootView: View {
         .toast(Binding(get: { store.banner }, set: { store.banner = $0 }))
     }
 
-    /// Couples usually have one space: skip home and land where they left off.
-    private func restorePath() {
-        guard !restored else { return }
-        restored = true
-        var p: [Route] = []
-        if store.spaces.count == 1, let s = store.spaces.first { p.append(.space(s.id)) }
-        if let last = store.lastPlaylistID, let pl = store.playlists.first(where: { $0.id == last }) {
-            if p.isEmpty || store.spaces.first?.id != pl.spaceID { p = [.space(pl.spaceID)] }
-            p.append(.playlist(pl.id))
-        }
-        var t = Transaction(); t.disablesAnimations = true
-        withTransaction(t) { path = p }
+    /// Always open on Home — it's the real main screen now.
+    private func restorePath() { restored = true
     }
 }

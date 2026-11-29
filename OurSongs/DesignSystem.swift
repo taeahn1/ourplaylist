@@ -211,3 +211,24 @@ struct Avatar: View {
         }
     }
 }
+
+// MARK: - Cover palettes
+
+enum Palette {
+    static let ids = ["coral", "peach", "rose", "lilac", "sky", "mint", "sand", "night"]
+    static func colors(_ id: String) -> [Color] {
+        switch id {
+        case "peach": [Color(hex: 0xFFE3C7), Color(hex: 0xFFB98A)]
+        case "rose":  [Color(hex: 0xFFD3E0), Color(hex: 0xF58FB0)]
+        case "lilac": [Color(hex: 0xE7DDFF), Color(hex: 0xB59CF2)]
+        case "sky":   [Color(hex: 0xD6ECFF), Color(hex: 0x8DBFF2)]
+        case "mint":  [Color(hex: 0xD9F5E6), Color(hex: 0x86D3AE)]
+        case "sand":  [Color(hex: 0xF4ECDF), Color(hex: 0xD8C3A2)]
+        case "night": [Color(hex: 0x4B4A6B), Color(hex: 0x23223A)]
+        default:      [Color(hex: 0xFFD6C7), Color(hex: 0xFFB3A7)]
+        }
+    }
+    static func gradient(_ id: String) -> LinearGradient {
+        LinearGradient(colors: colors(id), startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}

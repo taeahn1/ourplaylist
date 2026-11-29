@@ -38,11 +38,12 @@ struct Space: Identifiable, Hashable {
     var emoji: String
     var isOwner: Bool
     var memberCount: Int = 1
+    var color: String = "coral"
     var createdAt: Date = .now
     var zoneID: CKRecordZone.ID?
 
     static func == (a: Space, b: Space) -> Bool {
-        a.id == b.id && a.name == b.name && a.emoji == b.emoji && a.memberCount == b.memberCount
+        a.id == b.id && a.name == b.name && a.emoji == b.emoji && a.memberCount == b.memberCount && a.color == b.color
     }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -53,6 +54,8 @@ struct Playlist: Identifiable, Hashable {
     var name: String
     var emoji: String
     var createdAt: Date = .now
+    var color: String = "coral"
+    var coverURL: URL? = nil
 }
 
 struct Song: Identifiable, Hashable {
@@ -65,6 +68,7 @@ struct Song: Identifiable, Hashable {
     var isrc: String?
     var youtubeVideoID: String?
     var addedBy: String = ""
+    var addedByID: String = ""
     var note: String = ""
     var addedAt: Date = .now
     var hearts: Int = 0
@@ -102,17 +106,18 @@ enum Demo {
         Playlist(id: "p5", spaceID: "s1", name: String(localized: "Summer ’26"), emoji: "🏖", createdAt: .now.addingTimeInterval(-180)),
         Playlist(id: "p4", spaceID: "s2", name: String(localized: "Friday dinner"), emoji: "🍝"),
     ]
+    static let likes: [Like] = []
     static let songs: [Song] = [
-        Song(playlistID: "p1", title: "Last Train Home", artist: "Juno & the Lights", artworkURL: art(1), addedBy: "🐰", note: String(localized: "the night we missed the last train"), addedAt: .now, hearts: 2),
-        Song(playlistID: "p1", title: "Shooting Stars Over Town", artist: "Mira Sol", artworkURL: art(3), addedBy: "🐻", note: String(localized: "windows down"), addedAt: .now.addingTimeInterval(-50)),
-        Song(playlistID: "p1", title: "Record Player", artist: "Hazel Room", artworkURL: art(8), addedBy: "🐰", addedAt: .now.addingTimeInterval(-90), hearts: 1),
-        Song(playlistID: "p1", title: "Lighthouse", artist: "Odie Park", artworkURL: art(9), addedBy: "🐻", note: String(localized: "you’re mine 🕯"), addedAt: .now.addingTimeInterval(-130)),
-        Song(playlistID: "p1", title: "Seaside Bicycle", artist: "Coast Club", artworkURL: art(4), addedBy: "🐰", addedAt: .now.addingTimeInterval(-170)),
-        Song(playlistID: "p2", title: "Two Cats, One Window", artist: "Little Bloom", artworkURL: art(2), addedBy: "🐻", note: String(localized: "us on sundays"), hearts: 3),
-        Song(playlistID: "p2", title: "Umbrella for Two", artist: "Ivy Hart", artworkURL: art(6), addedBy: "🐰", addedAt: .now.addingTimeInterval(-60)),
-        Song(playlistID: "p3", title: "Ranunculus", artist: "Fern & Odie", artworkURL: art(5), addedBy: "🐰", note: String(localized: "walk down the aisle?"), hearts: 5),
-        Song(playlistID: "p5", title: "Lemon Picnic", artist: "Sunny Days", artworkURL: art(7), addedBy: "🐻"),
-        Song(playlistID: "p4", title: "Lemon Picnic", artist: "Sunny Days", artworkURL: art(7), addedBy: "🦊"),
-        Song(playlistID: "p4", title: "Record Player", artist: "Hazel Room", artworkURL: art(8), addedBy: "🐼"),
+        Song(playlistID: "p1", title: "Last Train Home", artist: "Juno & the Lights", artworkURL: art(1), addedBy: "🐰", addedByID: "me", note: String(localized: "the night we missed the last train"), addedAt: .now, hearts: 2),
+        Song(playlistID: "p1", title: "Shooting Stars Over Town", artist: "Mira Sol", artworkURL: art(3), addedBy: "🐻", addedByID: "partner", note: String(localized: "windows down"), addedAt: .now.addingTimeInterval(-50)),
+        Song(playlistID: "p1", title: "Record Player", artist: "Hazel Room", artworkURL: art(8), addedBy: "🐰", addedByID: "me", addedAt: .now.addingTimeInterval(-90), hearts: 1),
+        Song(playlistID: "p1", title: "Lighthouse", artist: "Odie Park", artworkURL: art(9), addedBy: "🐻", addedByID: "partner", note: String(localized: "you’re mine 🕯"), addedAt: .now.addingTimeInterval(-130)),
+        Song(playlistID: "p1", title: "Seaside Bicycle", artist: "Coast Club", artworkURL: art(4), addedBy: "🐰", addedByID: "me", addedAt: .now.addingTimeInterval(-170)),
+        Song(playlistID: "p2", title: "Two Cats, One Window", artist: "Little Bloom", artworkURL: art(2), addedBy: "🐻", addedByID: "partner", note: String(localized: "us on sundays"), hearts: 3),
+        Song(playlistID: "p2", title: "Umbrella for Two", artist: "Ivy Hart", artworkURL: art(6), addedBy: "🐰", addedByID: "me", addedAt: .now.addingTimeInterval(-60)),
+        Song(playlistID: "p3", title: "Ranunculus", artist: "Fern & Odie", artworkURL: art(5), addedBy: "🐰", addedByID: "me", note: String(localized: "walk down the aisle?"), hearts: 5),
+        Song(playlistID: "p5", title: "Lemon Picnic", artist: "Sunny Days", artworkURL: art(7), addedBy: "🐻", addedByID: "partner"),
+        Song(playlistID: "p4", title: "Lemon Picnic", artist: "Sunny Days", artworkURL: art(7), addedBy: "🦊", addedByID: "partner"),
+        Song(playlistID: "p4", title: "Record Player", artist: "Hazel Room", artworkURL: art(8), addedBy: "🐼", addedByID: "partner"),
     ]
 }

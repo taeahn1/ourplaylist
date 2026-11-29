@@ -30,6 +30,7 @@ final class StoreShots: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-reset", "-onboarded"] + lang
         app.launch()
+        shot(app, "7_home", wait: 4)
         tap(app.buttons["space-s1"])
         tap(app.buttons["playlist-p1"])
         shot(app, "1_playlist", wait: 4)

@@ -11,6 +11,12 @@ struct PlaylistView: View {
     @State private var undo: Song?
     @State private var scrolled = false
     @State private var syncing = false
+    @State private var showEdit = false
+    @State private var confirmDelete = false
+    @State private var importText: String?
+    @State private var clipboardHasLink = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
 
     private var playlist: Playlist? { store.playlists.first { $0.id == playlistID } }
 
@@ -20,8 +26,20 @@ struct PlaylistView: View {
         }
         .background(DS.bg)
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear { store.lastPlaylistID = playlistID }
+        .onAppear { store.lastPlaylistID = playlistID; checkClipboard() }
+        .onChange(of: phase) { _, p in if p == .active { checkClipboard() } }
         .toast($toast)
+        .overlay {
+            if let n = store.celebration {
+                ZStack {
+                    Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { store.celebration = nil }
+                    Celebration(count: n)
+                }
+                .transition(.opacity)
+                .task { try? await Task.sleep(for: .seconds(2.6)); withAnimation(DS.spring) { store.celebration = nil } }
+            }
+        }
+        .animation(DS.spring, value: store.celebration)
     }
 
     @ViewBuilder
@@ -39,7 +57,7 @@ struct PlaylistView: View {
                 } else {
                     LazyVStack(spacing: 2) {
                         ForEach(list) { song in
-                            SongRow(song: song) { Haptic.tap(); selected = song }
+                            SongRow(song: song, likes: store.likes(for: song).map(\.emoji), liked: store.iLiked(song)) { Haptic.tap(); selected = song }
                                 .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
                                                         removal: .opacity))
                                 .contextMenu {
@@ -47,6 +65,9 @@ struct PlaylistView: View {
                                         Button { openURL(song.url(for: a)) } label: { Label("Open in \(a.name)", systemImage: a.symbol) }
                                     }
                                     Divider()
+                                    Button { Task { await store.toggleLike(song) } } label: {
+                                        Label(store.iLiked(song) ? "Unlike" : "Like", systemImage: store.iLiked(song) ? "heart.slash" : "heart")
+                                    }
                                     Button(role: .destructive) { delete(song) } label: { Label("Remove", systemImage: "trash") }
                                 }
                         }
@@ -64,21 +85,65 @@ struct PlaylistView: View {
         }
         .refreshable { await store.load() }
         .safeAreaInset(edge: .top, spacing: 0) {
-            NavBar(title: scrolled ? playlist.name : nil) { EmptyView() }
+            NavBar(title: scrolled ? playlist.name : nil) {
+                Menu {
+                    Button { showEdit = true } label: { Label("Edit playlist", systemImage: "pencil") }
+                    let others = store.spaces.filter { $0.id != playlist.spaceID }
+                    if !others.isEmpty {
+                        Menu {
+                            ForEach(others) { sp in
+                                Button("\(sp.emoji) \(sp.name)") { Task { await store.copy(playlist, to: sp) } }
+                            }
+                        } label: { Label("Copy to group", systemImage: "doc.on.doc") }
+                    }
+                    Divider()
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete playlist", systemImage: "trash") }
+                } label: {
+                    Image(systemName: "ellipsis").font(.ds(18, .bold)).foregroundStyle(DS.text)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("playlistMenu")
+            }
                 .background(DS.bg.opacity(scrolled ? 0.97 : 0).ignoresSafeArea())
                 .overlay(alignment: .bottom) { DS.line.frame(height: 0.5).opacity(scrolled ? 1 : 0) }
         }
         .overlay(alignment: .bottom) {
-            BottomCTA {
-                PrimaryButton(title: "Add a song") { showAdd = true }
-                    .accessibilityIdentifier("addButton")
+            VStack(spacing: 10) {
+                if clipboardHasLink {
+                    PasteCard { text in
+                        clipboardHasLink = false
+                        importText = text
+                    } onClose: { withAnimation(DS.spring) { clipboardHasLink = false } }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                BottomCTA {
+                    PrimaryButton(title: "Add a song") { showAdd = true }
+                        .accessibilityIdentifier("addButton")
+                }
             }
+            .animation(DS.spring, value: clipboardHasLink)
         }
         .sheet(isPresented: $showAdd) {
-            AddSongView(playlist: playlist) { added in toast = String(localized: "Added “\(added.title)”") }
+            AddSongView(playlist: playlist) { added in toast = added.artist.isEmpty ? added.title : String(localized: "Added “\(added.title)”") }
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(28)
         }
+        .sheet(isPresented: $showEdit) {
+            EditSheet(title: "Edit playlist", name: playlist.name, emoji: playlist.emoji, color: playlist.color,
+                      coverURL: playlist.coverURL, emojis: ["🎵", "🚗", "🌧", "☕️", "🌙", "💍", "🏖", "🔥", "🌸", "🎧", "✈️", "🍷"], allowPhoto: true) { n, e, c, cover in
+                Task { await store.updatePlaylist(playlist, name: n, emoji: e, color: c, coverData: cover) }
+            }
+        }
+        .sheet(item: Binding(get: { importText.map { ImportText(text: $0) } }, set: { importText = $0?.text })) { it in
+            ImportSheet(playlist: playlist, text: it.text) { msg in toast = msg }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(28)
+        }
+        .alert("Delete “\(playlist.name)”?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) { Task { await store.deletePlaylist(playlist) }; dismiss() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Songs in this playlist will be removed for everyone in the group.") }
         .sheet(item: $selected) { song in
             SongSheet(song: song)
                 .presentationDetents([.height(600)])
@@ -114,7 +179,7 @@ struct PlaylistView: View {
     private func header(_ playlist: Playlist, _ list: [Song]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .bottom, spacing: 16) {
-                Mosaic(urls: store.covers(for: playlist), emoji: playlist.emoji, radius: 18)
+                Mosaic(playlist: playlist, store: store, radius: 18)
                     .frame(width: 108, height: 108)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(playlist.name).font(.ds(26, .bold)).foregroundStyle(DS.text).lineLimit(2)
@@ -162,6 +227,17 @@ struct PlaylistView: View {
         .padding(.top, 56)
     }
 
+    private func checkClipboard() {
+        Task {
+            let pats = (try? await UIPasteboard.general.detectedPatterns(for: [\.probableWebURL])) ?? []
+            let has = pats.contains(\.probableWebURL)
+            let stamp = UIPasteboard.general.changeCount
+            guard has, stamp != UserDefaults.standard.integer(forKey: "dismissedPaste") else { return }
+            UserDefaults.standard.set(stamp, forKey: "dismissedPaste")
+            withAnimation(DS.spring) { clipboardHasLink = true }
+        }
+    }
+
     private func delete(_ song: Song) {
         Haptic.soft()
         Task { await store.remove(song) }
@@ -201,6 +277,8 @@ struct OffsetKey: PreferenceKey {
 
 struct SongRow: View {
     let song: Song
+    var likes: [String] = []
+    var liked: Bool = false
     let onTap: () -> Void
 
     var body: some View {
@@ -218,10 +296,10 @@ struct SongRow: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 4) {
                     Avatar(id: song.addedBy, size: 26)
-                    if song.hearts > 0 {
+                    if !likes.isEmpty {
                         HStack(spacing: 2) {
-                            Image(systemName: "heart.fill").font(.system(size: 10, weight: .bold))
-                            Text("\(song.hearts)").font(.ds(12, .semibold)).monospacedDigit()
+                            Image(systemName: liked ? "heart.fill" : "heart").font(.system(size: 10, weight: .bold))
+                            Text("\(likes.count)").font(.ds(12, .semibold)).monospacedDigit()
                         }
                         .foregroundStyle(DS.accent)
                     }
@@ -233,3 +311,5 @@ struct SongRow: View {
         .buttonStyle(RowPressStyle())
     }
 }
+
+struct ImportText: Identifiable { let text: String; var id: String { text } }
