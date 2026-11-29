@@ -191,7 +191,7 @@ struct InviteSheet: View {
 
             Group {
                 if let url {
-                    ShareLink(item: url, message: Text("Let’s make playlists together on Sharelist 💕")) {
+                    ShareLink(item: Store.friendlyInvite(url), message: Text("Let’s make playlists together on Sharelist 💕")) {
                         Text("Send invite link").font(.ds(17, .semibold)).foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .background(DS.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

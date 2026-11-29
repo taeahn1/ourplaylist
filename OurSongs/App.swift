@@ -20,6 +20,7 @@ struct SharelistApp: App {
                 .tint(DS.accent)
                 .preferredColorScheme(.light)
                 .onChange(of: phase) { _, p in if p == .active { Task { await store.load() } } }
+                .onOpenURL { url in Task { await store.handle(url) } }
         }
     }
 }

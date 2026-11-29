@@ -360,6 +360,24 @@ final class Store {
         return url
     }
 
+    /// Wrap the iCloud link in our own page so it opens the app even inside KakaoTalk etc.
+    static func friendlyInvite(_ icloud: URL) -> URL {
+        let enc = icloud.absoluteString.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        return URL(string: "https://taeahn1.github.io/ourplaylist/join.html#\(enc)")!
+    }
+
+    /// sharelist://join?u=<iCloud share URL> → join with the device's iCloud, no web login.
+    func handle(_ url: URL) async {
+        guard url.scheme == "sharelist", url.host == "join",
+              let u = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "u" })?.value,
+              let shareURL = URL(string: u) else { return }
+        onboarded = true
+        do {
+            let md = try await container.shareMetadata(for: shareURL)
+            await accept(md)
+        } catch { banner = String(localized: "Couldn’t join. Try the link again.") }
+    }
+
     func accept(_ metadata: CKShare.Metadata) async {
         do {
             _ = try await container.accept(metadata)

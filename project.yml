@@ -27,6 +27,9 @@ targets:
         NSAppleMusicUsageDescription: Sharelist adds your shared playlists to your Apple Music library.
         CKSharingSupported: true
         CFBundleLocalizations: [en, ko]
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.taeahn1.sharelist
+            CFBundleURLSchemes: [sharelist]
         UIBackgroundModes: [remote-notification]
         ITSAppUsesNonExemptEncryption: false
     entitlements:

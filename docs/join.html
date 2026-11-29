@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sharelist 초대</title>
+<meta property="og:title" content="Sharelist 초대 💕">
+<meta property="og:description" content="함께 플레이리스트를 만들어요. 눌러서 바로 참여하세요.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;background:#FFFCFA;color:#2B2421;
+min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px}
+.card{max-width:380px;width:100%;text-align:center}
+.icon{width:120px;height:120px;border-radius:28px;box-shadow:0 14px 30px rgba(138,90,68,.22);margin:0 auto 28px;display:block}
+h1{font-size:26px;margin:0 0 8px}p{color:#A89C94;font-size:16px;line-height:1.5;margin:0 0 32px}
+a.btn{display:block;background:#F26B5B;color:#fff;text-decoration:none;font-weight:600;font-size:17px;padding:17px;border-radius:16px;margin-bottom:12px}
+a.sub{display:block;color:#6B5E57;text-decoration:none;font-size:15px;padding:12px}
+.hint{font-size:13px;color:#A89C94;margin-top:20px}
+</style></head><body><div class="card">
+<img class="icon" src="icon.png" alt="">
+<h1>Sharelist 초대 💕</h1>
+<p>함께 플레이리스트를 만들어요.<br>아래 버튼을 누르면 바로 참여돼요.</p>
+<a class="btn" id="open" href="#">Sharelist에서 열기</a>
+<a class="sub" href="https://testflight.apple.com/">아직 앱이 없나요? 설치하기</a>
+<div class="hint">카카오톡에서 열리지 않으면 ··· → 다른 브라우저로 열기</div>
+</div>
+<script>
+  var share = decodeURIComponent(location.hash.slice(1));
+  var deep = "sharelist://join?u=" + encodeURIComponent(share);
+  document.getElementById("open").href = deep;
+  if (share) setTimeout(function(){ location.href = deep; }, 300);
+</script>
+</body></html>
