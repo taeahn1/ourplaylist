@@ -7,6 +7,7 @@ final class StoreShots: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         executionTimeAllowance = 240
+        XCUIDevice.shared.orientation = .portrait
     }
 
     func shot(_ app: XCUIApplication, _ name: String, wait: Double = 2.5) {

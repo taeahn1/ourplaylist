@@ -30,7 +30,7 @@ targets:
     entitlements:
       path: OurSongs/OurSongs.entitlements
       properties:
-        com.apple.developer.icloud-container-identifiers: [iCloud.io.github.taeahn1.sharelist]
+        com.apple.developer.icloud-container-identifiers: [iCloud.io.github.taeahn1.sharelist.data]
         com.apple.developer.icloud-services: [CloudKit]
     settings:
       base:

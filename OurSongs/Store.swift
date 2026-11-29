@@ -23,7 +23,7 @@ final class Store {
 
     let demo: Bool
     @ObservationIgnored private let defaults = UserDefaults.standard
-    @ObservationIgnored private lazy var container = CKContainer(identifier: "iCloud.io.github.taeahn1.sharelist")
+    @ObservationIgnored private lazy var container = CKContainer(identifier: "iCloud.io.github.taeahn1.sharelist.data")
     @ObservationIgnored private var privateDB: CKDatabase { container.privateCloudDatabase }
     @ObservationIgnored private var sharedDB: CKDatabase { container.sharedCloudDatabase }
 
