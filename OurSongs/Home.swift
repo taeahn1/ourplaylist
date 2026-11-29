@@ -13,6 +13,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 34) {
                 header
+                if !store.iCloudAvailable { iCloudCard }
                 if let last = continuePlaylist { continueCard(last) }
                 feed
                 groups
@@ -70,6 +71,27 @@ struct HomeView: View {
         }
         .padding(.horizontal, 24)
         .padding(.top, 20)
+    }
+
+    private var iCloudCard: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "icloud.slash").font(.ds(20, .semibold)).foregroundStyle(DS.accent)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Turn on iCloud to sync").font(.ds(16, .bold)).foregroundStyle(DS.text)
+                Text("Sharelist saves and shares your playlists with iCloud. Sign in to iCloud in Settings, then come back.")
+                    .font(.ds(14)).foregroundStyle(DS.text2).fixedSize(horizontal: false, vertical: true)
+                Button {
+                    if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                } label: {
+                    Text("Open Settings").font(.ds(14, .bold)).foregroundStyle(DS.accent)
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.horizontal, 20)
     }
 
     // MARK: Continue

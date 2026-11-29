@@ -19,6 +19,7 @@ final class Store {
     var likes: [Like] = []
     var myID: String = ""
     var announceReady = false
+    var iCloudAvailable = true
     var openPlaylistID: String?
     var celebration: Int?   // 10 / 50 / 100 songs milestone
     static let maxMembers = 8
@@ -93,6 +94,9 @@ final class Store {
     func load() async {
         guard !demo else { return }
         lastLoad = .now
+        let status = (try? await container.accountStatus()) ?? .couldNotDetermine
+        iCloudAvailable = status == .available || status == .couldNotDetermine
+        guard iCloudAvailable else { return }
         isLoading = true
         defer { isLoading = false }
         if myID.isEmpty { await resolveMyID() }

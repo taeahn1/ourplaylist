@@ -1540,6 +1540,46 @@
           }
         }
       }
+    },
+    "Turn on iCloud to sync": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud를 켜야 동기화돼요"
+          }
+        }
+      }
+    },
+    "Sharelist saves and shares your playlists with iCloud. Sign in to iCloud in Settings, then come back.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharelist는 iCloud로 플레이리스트를 저장하고 공유해요. 설정에서 iCloud에 로그인한 뒤 다시 와 주세요."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 열기"
+          }
+        }
+      }
+    },
+    "Report": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "신고"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

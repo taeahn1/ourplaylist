@@ -62,7 +62,7 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         shot(app, "15_playlist_scrolled", wait: 0.6)
         app.swipeDown()
-        tap(app.scrollViews.buttons.containing(.staticText, identifier: "Last Train Home").firstMatch)
+        tap(app.buttons.containing(.staticText, identifier: "Last Train Home").firstMatch)
         shot(app, "16_song", wait: 1.2)
         app.swipeDown(velocity: .fast)
         tap(app.buttons["addButton"])

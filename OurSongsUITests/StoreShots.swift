@@ -34,7 +34,7 @@ final class StoreShots: XCTestCase {
         tap(app.buttons["space-s1"])
         tap(app.buttons["playlist-p1"])
         shot(app, "1_playlist", wait: 4)
-        tap(app.scrollViews.buttons.containing(.staticText, identifier: "Last Train Home").firstMatch)
+        tap(app.buttons.containing(.staticText, identifier: "Last Train Home").firstMatch)
         shot(app, "2_song", wait: 3)
         app.swipeDown(velocity: .fast)
         Thread.sleep(forTimeInterval: 0.8)

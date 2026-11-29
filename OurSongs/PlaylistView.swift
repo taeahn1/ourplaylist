@@ -96,6 +96,7 @@ struct PlaylistView: View {
                                 }
                             } label: { Label("Open in…", systemImage: "arrow.up.forward.app") }
                             Divider()
+                            Button { report(song) } label: { Label("Report", systemImage: "exclamationmark.bubble") }
                             Button(role: .destructive) { delete(song) } label: { Label("Remove", systemImage: "trash") }
                         } preview: {
                             SongPreview(song: song)
@@ -373,6 +374,13 @@ struct PlaylistView: View {
             UserDefaults.standard.set(stamp, forKey: "dismissedPaste")
             withAnimation(DS.spring) { clipboardHasLink = true }
         }
+    }
+
+    private func report(_ song: Song) {
+        var c = URLComponents(string: "https://github.com/taeahn1/ourplaylist/issues/new")!
+        c.queryItems = [.init(name: "title", value: "Report: \(song.title)"),
+                        .init(name: "body", value: "Song: \(song.title) — \(song.artist)\nNote: \(song.note)\nReason: ")]
+        if let u = c.url { openURL(u) }
     }
 
     private func delete(_ song: Song) {
