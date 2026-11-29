@@ -178,7 +178,8 @@ enum LinkImport {
                 return .failed(String(localized: "Spotify playlists can’t be read — share a single song"))
             }
             let info = await spotifyTrack(id: url.lastPathComponent)
-            let title = info?.title ?? (await oembed("https://open.spotify.com/oembed?url=\(url.absoluteString)"))?.title
+            var title = info?.title
+            if title == nil { title = await oembed("https://open.spotify.com/oembed?url=\(url.absoluteString)")?.title }
             guard let title else { return .failed(String(localized: "Couldn’t read that link")) }
             let artist = info?.artist ?? ""
             if let s = await bestMatch(title: title, artist: artist) { return .song(s) }
