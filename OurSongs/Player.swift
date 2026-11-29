@@ -64,25 +64,13 @@ final class Player {
             }
             guard !items.isEmpty else { open(song.url(for: .apple)); return }
             for s in ordered { if let id = s.appleMusicID { ids[id] = s.id } }
-            do {
-                player.queue = ApplicationMusicPlayer.Queue(for: items, startingAt: items.first)
-                try await player.prepareToPlay()
-                try await player.play()
-                refresh()
-            } catch {
-                // Fallback: the system Music player plays immediately, without leaving Sharelist.
-                let sys = SystemMusicPlayer.shared
-                do {
-                    sys.queue = MusicPlayer.Queue(for: items, startingAt: items.first)
-                    try await sys.play()
-                    usingSystem = true
-                    isPlaying = true
-                } catch let e2 {
-                    nowTitle = nil
-                    lastError = "\(error.localizedDescription) / \(e2.localizedDescription)"
-                    open(song.url(for: .apple))
-                }
-            }
+            // Play in the Apple Music app itself (system player), then bring the app forward.
+            let sys = SystemMusicPlayer.shared
+            sys.queue = MusicPlayer.Queue(for: items, startingAt: items.first)
+            try await sys.play()
+            usingSystem = true
+            nowTitle = nil          // no mini player: Apple Music app takes over
+            open(URL(string: "music://")!)
         } catch {
             nowTitle = nil
             lastError = error.localizedDescription

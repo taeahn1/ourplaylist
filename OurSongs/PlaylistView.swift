@@ -307,7 +307,7 @@ struct PlaylistView: View {
             await player.play(list, startingAt: song, app: store.myApp) { openURL($0) }
             if let e = player.lastError { toast = String(localized: "Couldn’t play here: \(e)"); player.lastError = nil }
         }
-        if store.myApp != .apple { toast = String(localized: "Opening in \(store.myApp.name)") }
+        toast = String(localized: "Opening in \(store.myApp.name)")
     }
 
     private func playAll(_ list: [Song]) {
