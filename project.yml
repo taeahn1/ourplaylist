@@ -26,6 +26,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSAppleMusicUsageDescription: Sharelist adds your shared playlists to your Apple Music library.
         CKSharingSupported: true
+        CFBundleLocalizations: [en, ko]
         UIBackgroundModes: [remote-notification]
         ITSAppUsesNonExemptEncryption: false
     entitlements:

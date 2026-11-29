@@ -7,6 +7,7 @@ struct HomeView: View {
     @Binding var path: [Route]
     @State private var showNew = false
     @State private var appear = false
+    @State private var showSettings = false
 
     var body: some View {
         ScrollView {
@@ -24,6 +25,7 @@ struct HomeView: View {
         .refreshable { await store.load() }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { withAnimation(DS.spring.delay(0.05)) { appear = true } }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showNew) {
             NameSheet(title: "New group", placeholder: "e.g. Us, Roommates",
                       emojis: ["💕", "👯", "🏠", "🎓", "⚽️", "🎧", "🌙", "✨"]) { name, emoji in
@@ -52,10 +54,19 @@ struct HomeView: View {
                 Text("What are we\nlistening to?").font(.ds(30, .bold)).foregroundStyle(DS.text).lineSpacing(2)
             }
             Spacer()
-            Avatar(id: store.myEmoji, size: 58)
-                .padding(6)
-                .background(Circle().fill(DS.accentSoft))
-                .rotationEffect(.degrees(appear ? 0 : -12))
+            Button { Haptic.tap(); showSettings = true } label: {
+                Avatar(id: store.myEmoji, size: 58)
+                    .padding(6)
+                    .background(Circle().fill(DS.accentSoft))
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(DS.text2)
+                            .frame(width: 24, height: 24).background(Circle().fill(.white))
+                            .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+                    }
+                    .rotationEffect(.degrees(appear ? 0 : -12))
+            }
+            .buttonStyle(PressableStyle(scale: 0.9, dim: false))
+            .accessibilityIdentifier("settingsButton")
         }
         .padding(.horizontal, 24)
         .padding(.top, 20)
