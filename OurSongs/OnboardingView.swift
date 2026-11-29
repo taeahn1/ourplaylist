@@ -91,19 +91,22 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 60)
             ZStack {
-                ForEach(0..<3) { i in
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(hex: [0xFFB199, 0xFF8A80, 0xF26B5B][i]),
-                                                      Color(hex: [0xFF8A80, 0xF26B5B, 0xE2557A][i])],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 120, height: 120)
-                        .overlay(Text(["🎧", "💕", "🎵"][i]).font(.system(size: 44)))
-                        .rotationEffect(.degrees(appear ? Double(i - 1) * 12 : 0))
-                        .offset(x: appear ? CGFloat(i - 1) * 70 : 0, y: appear ? (i == 1 ? -14 : 0) : 20)
-                        .shadow(color: DS.accent.opacity(0.25), radius: 18, y: 10)
-                        .zIndex(i == 1 ? 1 : 0)
-                }
+                Circle().fill(DS.accentSoft).frame(width: 230, height: 230)
+                    .scaleEffect(appear ? 1 : 0.6)
+                Avatar(id: "🐰", size: 120)
+                    .rotationEffect(.degrees(appear ? -8 : 0))
+                    .offset(x: appear ? -52 : 0, y: appear ? 6 : 30)
+                Avatar(id: "🐻", size: 120)
+                    .rotationEffect(.degrees(appear ? 8 : 0))
+                    .offset(x: appear ? 52 : 0, y: appear ? 6 : 30)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(DS.accent)
+                    .offset(y: appear ? -86 : -40)
+                    .scaleEffect(appear ? 1 : 0.2)
+                    .shadow(color: DS.accent.opacity(0.35), radius: 10, y: 4)
             }
+            .frame(height: 260)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 64)
             .opacity(appear ? 1 : 0)

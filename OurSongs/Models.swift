@@ -87,28 +87,32 @@ struct Song: Identifiable, Hashable {
     }
 }
 
-// MARK: - Demo data (simulator / UI tests)
+// MARK: - Demo data (simulator / UI tests / store screenshots). Original songs & art.
 
 enum Demo {
-    static let art = [
-        "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/0d/0f/2e/0d0f2e43-0b3a-3e45-4bd0-1d8e5d3d1c0f/cover.jpg/600x600bb.jpg",
-    ]
+    static func art(_ n: Int) -> URL { URL(string: "https://taeahn1.github.io/ourplaylist/demo/c\(n).jpg")! }
     static let spaces: [Space] = [
         Space(id: "s1", name: "Us", emoji: "💕", isOwner: true, memberCount: 2),
-        Space(id: "s2", name: "Class of ’19", emoji: "🎓", isOwner: false, memberCount: 5),
+        Space(id: "s2", name: "Roommates", emoji: "🏠", isOwner: false, memberCount: 4),
     ]
     static let playlists: [Playlist] = [
-        Playlist(id: "p1", spaceID: "s1", name: "Late night drive", emoji: "🚗"),
-        Playlist(id: "p2", spaceID: "s1", name: "Rainy Sunday", emoji: "🌧"),
-        Playlist(id: "p3", spaceID: "s1", name: "Wedding maybe?", emoji: "💍"),
-        Playlist(id: "p4", spaceID: "s2", name: "Road trip", emoji: "🏕"),
+        Playlist(id: "p1", spaceID: "s1", name: "Late night drive", emoji: "🚗", createdAt: .now),
+        Playlist(id: "p2", spaceID: "s1", name: "Rainy Sunday", emoji: "🌧", createdAt: .now.addingTimeInterval(-60)),
+        Playlist(id: "p3", spaceID: "s1", name: "Wedding maybe?", emoji: "💍", createdAt: .now.addingTimeInterval(-120)),
+        Playlist(id: "p5", spaceID: "s1", name: "Summer ’26", emoji: "🏖", createdAt: .now.addingTimeInterval(-180)),
+        Playlist(id: "p4", spaceID: "s2", name: "Friday dinner", emoji: "🍝"),
     ]
     static let songs: [Song] = [
-        Song(playlistID: "p1", title: "Love wins all", artist: "IU", addedBy: "🐰", note: "The first song we heard together", hearts: 2),
-        Song(playlistID: "p1", title: "Bam Yang Gang", artist: "BIBI", addedBy: "🐻", note: "for the drive home"),
-        Song(playlistID: "p1", title: "Supernova", artist: "aespa", addedBy: "🐰", hearts: 1),
-        Song(playlistID: "p1", title: "Ditto", artist: "NewJeans", addedBy: "🐻"),
-        Song(playlistID: "p2", title: "Blueming", artist: "IU", addedBy: "🐻"),
-        Song(playlistID: "p4", title: "Hype Boy", artist: "NewJeans", addedBy: "🦊"),
+        Song(playlistID: "p1", title: "Last Train Home", artist: "Juno & the Lights", artworkURL: art(1), addedBy: "🐰", note: "the night we missed the last train", addedAt: .now, hearts: 2),
+        Song(playlistID: "p1", title: "Shooting Stars Over Town", artist: "Mira Sol", artworkURL: art(3), addedBy: "🐻", note: "windows down", addedAt: .now.addingTimeInterval(-50)),
+        Song(playlistID: "p1", title: "Record Player", artist: "Hazel Room", artworkURL: art(8), addedBy: "🐰", addedAt: .now.addingTimeInterval(-90), hearts: 1),
+        Song(playlistID: "p1", title: "Lighthouse", artist: "Odie Park", artworkURL: art(9), addedBy: "🐻", note: "you’re mine 🕯", addedAt: .now.addingTimeInterval(-130)),
+        Song(playlistID: "p1", title: "Seaside Bicycle", artist: "Coast Club", artworkURL: art(4), addedBy: "🐰", addedAt: .now.addingTimeInterval(-170)),
+        Song(playlistID: "p2", title: "Two Cats, One Window", artist: "Little Bloom", artworkURL: art(2), addedBy: "🐻", note: "us on sundays", hearts: 3),
+        Song(playlistID: "p2", title: "Umbrella for Two", artist: "Ivy Hart", artworkURL: art(6), addedBy: "🐰", addedAt: .now.addingTimeInterval(-60)),
+        Song(playlistID: "p3", title: "Ranunculus", artist: "Fern & Odie", artworkURL: art(5), addedBy: "🐰", note: "walk down the aisle?", hearts: 5),
+        Song(playlistID: "p5", title: "Lemon Picnic", artist: "Sunny Days", artworkURL: art(7), addedBy: "🐻"),
+        Song(playlistID: "p4", title: "Lemon Picnic", artist: "Sunny Days", artworkURL: art(7), addedBy: "🦊"),
+        Song(playlistID: "p4", title: "Record Player", artist: "Hazel Room", artworkURL: art(8), addedBy: "🐼"),
     ]
 }
