@@ -171,20 +171,18 @@ enum LinkImport {
             guard let meta = await oembed("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(vid)") else {
                 return .failed(String(localized: "Couldn’t read that link"))
             }
-            let artist = (meta.author ?? "").replacingOccurrences(of: " - Topic", with: "")
-            var s = await bestMatch(title: clean(meta.title), artist: artist) ?? Song(title: clean(meta.title), artist: artist)
-            s.youtubeVideoID = vid
-            return .song(s)
+            return .song(await youTubeSong(vid: vid, rawTitle: meta.title, channel: meta.author ?? ""))
         }
         if host.contains("spotify.com") {
             guard url.path.contains("/track/") else {
                 return .failed(String(localized: "Spotify playlists can’t be read — share a single song"))
             }
-            guard let meta = await oembed("https://open.spotify.com/oembed?url=\(url.absoluteString)") else {
-                return .failed(String(localized: "Couldn’t read that link"))
-            }
-            if let s = await bestMatch(title: clean(meta.title), artist: "") { return .song(s) }
-            return .song(Song(title: meta.title, artist: ""))
+            let info = await spotifyTrack(id: url.lastPathComponent)
+            let title = info?.title ?? (await oembed("https://open.spotify.com/oembed?url=\(url.absoluteString)"))?.title
+            guard let title else { return .failed(String(localized: "Couldn’t read that link")) }
+            let artist = info?.artist ?? ""
+            if let s = await bestMatch(title: title, artist: artist) { return .song(s) }
+            return .song(Song(title: title, artist: artist, artworkURL: info?.art))
         }
         return .failed(String(localized: "Couldn’t read that link"))
     }
@@ -209,9 +207,51 @@ enum LinkImport {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func bestMatch(title: String, artist: String) async -> Song? {
+    /// Catalog match that must really be the same song: title AND artist have to agree.
+    /// Returns nil instead of a "close enough" different song.
+    static func bestMatch(title: String, artist: String) async -> Song? {
         let term = artist.isEmpty || title.lowercased().contains(artist.lowercased()) ? title : "\(title) \(artist)"
-        return (try? await SearchService.search(term))?.first
+        guard let hits = try? await SearchService.search(term) else { return nil }
+        let wantT = norm(title), wantA = norm(artist)
+        return hits.prefix(15).first { h in
+            let t = norm(h.title), a = norm(h.artist)
+            let titleOK = t == wantT || (min(t.count, wantT.count) >= 3 && (t.hasPrefix(wantT) || wantT.hasPrefix(t)))
+            let artistOK = wantA.isEmpty || a.contains(wantA) || wantA.contains(a)
+            return titleOK && artistOK
+        }
+    }
+
+    /// Lowercased letters/digits only (Hangul kept), no "(feat. …)" / "- Remastered" tails.
+    static func norm(_ s: String) -> String {
+        var x = s.lowercased()
+        for pat in [#"\(.*?\)"#, #"\[.*?\]"#, #" - .*remaster.*$"#, #"feat\..*$"#, #"ft\..*$"#] {
+            x = x.replacingOccurrences(of: pat, with: "", options: .regularExpression)
+        }
+        return String(x.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+    }
+
+    /// "Artist - Song (Official MV)" + channel "Artist" → ("Song", "Artist")
+    static func splitYouTube(title raw: String, channel: String) -> (title: String, artist: String) {
+        let ch = channel.replacingOccurrences(of: " - Topic", with: "")
+            .replacingOccurrences(of: "VEVO", with: "").replacingOccurrences(of: "Official", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        let t = clean(raw)
+        if channel.hasSuffix(" - Topic") { return (t, ch) }   // official audio: title is just the song
+        for sep in [" - ", " – ", " — "] {
+            if let r = raw.range(of: sep) {
+                let left = clean(String(raw[..<r.lowerBound])), right = clean(String(raw[r.upperBound...]))
+                if !left.isEmpty, !right.isEmpty { return (right, left) }
+            }
+        }
+        return (t, ch)
+    }
+
+    static func youTubeSong(vid: String, rawTitle: String, channel: String) async -> Song {
+        let (title, artist) = splitYouTube(title: rawTitle, channel: channel)
+        var s = await bestMatch(title: title, artist: artist)
+            ?? Song(title: title, artist: artist, artworkURL: URL(string: "https://i.ytimg.com/vi/\(vid)/hqdefault.jpg"))
+        s.youtubeVideoID = vid
+        return s
     }
 
     private struct Lookup: Decodable {
@@ -227,6 +267,23 @@ enum LinkImport {
         return Song(title: r.trackName ?? "", artist: r.artistName ?? "",
                     artworkURL: r.artworkUrl100.flatMap { URL(string: $0.replacingOccurrences(of: "100x100", with: "600x600")) },
                     appleMusicID: String(tid))
+    }
+
+    /// Spotify's embed page carries the track name + artists (the normal page doesn't).
+    private static func spotifyTrack(id: String) async -> (title: String, artist: String, art: URL?)? {
+        guard let u = URL(string: "https://open.spotify.com/embed/track/\(id)") else { return nil }
+        var req = URLRequest(url: u)
+        req.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
+        guard let (d, _) = try? await URLSession.shared.data(for: req), let html = String(data: d, encoding: .utf8),
+              let r = html.range(of: #"<script id="__NEXT_DATA__"[^>]*>"#, options: .regularExpression),
+              let end = html.range(of: "</script>", range: r.upperBound..<html.endIndex),
+              let obj = try? JSONSerialization.jsonObject(with: Data(html[r.upperBound..<end.lowerBound].utf8)) as? [String: Any],
+              let e = (((obj["props"] as? [String: Any])?["pageProps"] as? [String: Any])?["state"] as? [String: Any])
+                .flatMap({ ($0["data"] as? [String: Any])?["entity"] as? [String: Any] }),
+              let name = e["name"] as? String else { return nil }
+        let artists = (e["artists"] as? [[String: Any]])?.compactMap { $0["name"] as? String }.joined(separator: ", ") ?? ""
+        let art = ((e["visualIdentity"] as? [String: Any])?["image"] as? [[String: Any]])?.last.flatMap { ($0["url"] as? String).flatMap(URL.init(string:)) }
+        return (name, artists, art)
     }
 
     // MARK: YouTube / YouTube Music playlists (public or unlisted)
@@ -262,10 +319,7 @@ enum LinkImport {
 
     private static func song(fromVideo vid: String) async -> Song? {
         guard let meta = await oembed("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(vid)") else { return nil }
-        let artist = (meta.author ?? "").replacingOccurrences(of: " - Topic", with: "")
-        var s = await bestMatch(title: clean(meta.title), artist: artist) ?? Song(title: clean(meta.title), artist: artist)
-        s.youtubeVideoID = vid
-        return s
+        return await youTubeSong(vid: vid, rawTitle: meta.title, channel: meta.author ?? "")
     }
 
     private static func firstMatch(_ pattern: String, in s: String) -> String? { allMatches(pattern, in: s).first }
