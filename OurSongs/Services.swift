@@ -72,6 +72,25 @@ enum AppleMusicSync {
 
 /// YouTube's anonymous queue link: opens every song as one playlist the user can save. Max 50.
 enum YouTubeExport {
+    /// Whole list as a YouTube *Music* queue: make a temporary YouTube list (TLGG…),
+    /// then open it on music.youtube.com so the YouTube Music app plays it.
+    static func musicQueueURL(_ songs: [Song]) async -> URL {
+        let ids = Array(songs.compactMap(\.youtubeVideoID).prefix(50))
+        guard let first = ids.first else { return songs.first?.url(for: .youtube) ?? URL(string: "https://music.youtube.com")! }
+        if ids.count > 1, let u = URL(string: "https://www.youtube.com/watch_videos?video_ids=" + ids.joined(separator: ",")) {
+            var req = URLRequest(url: u)
+            req.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
+            req.httpMethod = "HEAD"
+            if let (_, resp) = try? await URLSession.shared.data(for: req),
+               let final = resp.url, let list = URLComponents(url: final, resolvingAgainstBaseURL: false)?
+                   .queryItems?.first(where: { $0.name == "list" })?.value,
+               let m = URL(string: "https://music.youtube.com/watch?v=\(first)&list=\(list)") {
+                return m
+            }
+        }
+        return URL(string: "https://music.youtube.com/watch?v=\(first)")!
+    }
+
     static func queueURL(_ songs: [Song]) -> URL {
         let ids = songs.compactMap(\.youtubeVideoID).prefix(50)
         if ids.count == 1, let u = URL(string: "https://music.youtube.com/watch?v=\(ids[ids.startIndex])") { return u }

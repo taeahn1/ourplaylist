@@ -34,7 +34,13 @@ final class Player {
     /// Returns false if we should fall back to opening the user's music app.
     func play(_ list: [Song], startingAt song: Song, app: MusicApp, open: (URL) -> Void) async {
         Haptic.tap()
-        guard app == .apple else { open(app == .youtube ? song.url(for: .youtube) : song.url(for: app)); return }
+        if app == .youtube {
+            guard let start = list.firstIndex(where: { $0.id == song.id }) else { open(song.url(for: .youtube)); return }
+            let rest = Array(list[start...]) + Array(list[..<start])
+            open(song.youtubeVideoID == nil ? song.url(for: .youtube) : await YouTubeExport.musicQueueURL(rest))
+            return
+        }
+        guard app == .apple else { open(song.url(for: app)); return }
         guard await MusicAuthorization.request() == .authorized else { open(song.url(for: .apple)); return }
 
         guard let start = list.firstIndex(where: { $0.id == song.id }) else { open(song.url(for: .apple)); return }

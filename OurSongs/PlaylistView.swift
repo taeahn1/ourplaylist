@@ -314,7 +314,7 @@ struct PlaylistView: View {
         guard let first = list.first else { return }
         switch store.myApp {
         case .apple: play(first, in: list)
-        case .youtube: Haptic.tap(); openURL(YouTubeExport.queueURL(list))
+        case .youtube: Haptic.tap(); Task { openURL(await YouTubeExport.musicQueueURL(list)) }
         case .spotify: play(first, in: list)
         }
     }
@@ -322,7 +322,7 @@ struct PlaylistView: View {
     private func shuffle(_ list: [Song]) {
         let s = list.shuffled()
         guard let first = s.first else { return }
-        if store.myApp == .youtube { Haptic.tap(); openURL(YouTubeExport.queueURL(s)) } else { play(first, in: s) }
+        if store.myApp == .youtube { Haptic.tap(); Task { openURL(await YouTubeExport.musicQueueURL(s)) } } else { play(first, in: s) }
     }
 
     private func like(_ song: Song) {
