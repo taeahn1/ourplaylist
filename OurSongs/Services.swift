@@ -11,7 +11,60 @@ enum SearchService {
         let artworkUrl100: String?
     }
 
+    /// 1) Apple Music access granted → the user's own storefront (KR users get Korean titles).
+    /// 2) Korean query → Apple Music Korea web catalog (the iTunes API has no KR storefront).
+    /// 3) Otherwise / fallback → iTunes US.
     static func search(_ term: String) async throws -> [Song] {
+        if MusicAuthorization.currentStatus == .authorized, let r = try? await catalog(term), !r.isEmpty { return r }
+        if term.unicodeScalars.contains(where: { (0xAC00...0xD7A3).contains($0.value) || (0x3131...0x318E).contains($0.value) }),
+           let r = await koreaWeb(term), !r.isEmpty { return r }
+        return try await itunes(term)
+    }
+
+    private static func catalog(_ term: String) async throws -> [Song] {
+        var req = MusicCatalogSearchRequest(term: term, types: [MusicKit.Song.self])
+        req.limit = 25
+        let res = try await req.response()
+        return res.songs.map { t in
+            Song(title: t.title, artist: t.artistName, artworkURL: t.artwork?.url(width: 600, height: 600),
+                 appleMusicID: t.id.rawValue, addedBy: "")
+        }
+    }
+
+    private static func koreaWeb(_ term: String) async -> [Song]? {
+        var c = URLComponents(string: "https://music.apple.com/kr/search")!
+        c.queryItems = [.init(name: "term", value: term)]
+        var req = URLRequest(url: c.url!)
+        req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
+        req.setValue("ko-KR,ko;q=0.9", forHTTPHeaderField: "Accept-Language")
+        guard let (d, _) = try? await URLSession.shared.data(for: req), let html = String(data: d, encoding: .utf8),
+              let r = html.range(of: #"<script[^>]*id="serialized-server-data"[^>]*>"#, options: .regularExpression),
+              let end = html.range(of: "</script>", range: r.upperBound..<html.endIndex),
+              let obj = try? JSONSerialization.jsonObject(with: Data(html[r.upperBound..<end.lowerBound].utf8)) else { return nil }
+        var out: [Song] = [], seen = Set<String>()
+        func walk(_ o: Any) {
+            if let x = o as? [String: Any] {
+                if let cd = x["contentDescriptor"] as? [String: Any], cd["kind"] as? String == "song",
+                   let title = x["title"] as? String, !title.isEmpty,
+                   let id = (cd["identifiers"] as? [String: Any])?["storeAdamID"] as? String, !seen.contains(id) {
+                    var artist = ((x["subtitleLinks"] as? [[String: Any]])?.compactMap { $0["title"] as? String } ?? []).joined(separator: ", ")
+                    if artist.isEmpty, let sub = x["subtitle"] as? String {
+                        artist = sub.components(separatedBy: " · ").last ?? sub
+                    }
+                    let art = ((x["artwork"] as? [String: Any])?["dictionary"] as? [String: Any])?["url"] as? String
+                    seen.insert(id)
+                    out.append(Song(title: title, artist: artist,
+                                    artworkURL: art.flatMap { URL(string: $0.replacingOccurrences(of: "{w}x{h}bb.{f}", with: "600x600bb.jpg")) },
+                                    appleMusicID: id, addedBy: ""))
+                }
+                for v in x.values { walk(v) }
+            } else if let a = o as? [Any] { for v in a { walk(v) } }
+        }
+        walk(obj)
+        return out
+    }
+
+    private static func itunes(_ term: String) async throws -> [Song] {
         var c = URLComponents(string: "https://itunes.apple.com/search")!
         c.queryItems = [
             .init(name: "term", value: term),
