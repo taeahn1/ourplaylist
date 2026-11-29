@@ -40,6 +40,7 @@ struct ShareRoot: View {
     @State private var snap = Snapshot.load()
     @State private var outcome: LinkImport.Outcome?
     @State private var picked: Snapshot.Item?
+    @State private var newInSpace: Snapshot.Item?   // non-nil → create a new playlist in this item's group
     @State private var note = ""
     @State private var saving = false
     @State private var done = false
@@ -82,6 +83,7 @@ struct ShareRoot: View {
             let text = await loadText()
             let o = await LinkImport.resolve(text)
             picked = snap?.playlists.first { $0.id == snap?.lastPlaylistID } ?? snap?.playlists.first
+            if case .playlist = o { newInSpace = groups.first; picked = nil }
             withAnimation(DS.spring) { outcome = o }
         }
     }
@@ -109,8 +111,30 @@ struct ShareRoot: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Add to").font(.ds(14, .semibold)).foregroundStyle(DS.text3)
+                    if songs.count > 1 {
+                        ForEach(groups) { g in
+                            Button { Haptic.soft(); withAnimation(DS.spring) { newInSpace = g; picked = nil } } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "sparkles").font(.ds(18, .bold)).foregroundStyle(DS.accent)
+                                        .frame(width: 42, height: 42)
+                                        .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("New playlist “\(title)”").font(.ds(16, .semibold)).foregroundStyle(DS.text).lineLimit(1)
+                                        Text("\(g.spaceEmoji) \(g.spaceName)").font(.ds(13)).foregroundStyle(DS.text3)
+                                    }
+                                    Spacer()
+                                    Image(systemName: newInSpace?.zoneName == g.zoneName ? "checkmark.circle.fill" : "circle")
+                                        .font(.system(size: 22)).foregroundStyle(newInSpace?.zoneName == g.zoneName ? DS.accent : DS.line)
+                                }
+                                .padding(10)
+                                .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .fill(newInSpace?.zoneName == g.zoneName ? DS.accentSoft : DS.fill))
+                            }
+                            .buttonStyle(PressableStyle(scale: 0.98, dim: false))
+                        }
+                    }
                     ForEach(snap?.playlists ?? []) { p in
-                        Button { Haptic.soft(); withAnimation(DS.spring) { picked = p } } label: {
+                        Button { Haptic.soft(); withAnimation(DS.spring) { picked = p; newInSpace = nil } } label: {
                             HStack(spacing: 12) {
                                 Text(p.emoji).font(.system(size: 22)).frame(width: 42, height: 42)
                                     .background(Palette.gradient(p.color), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -139,8 +163,8 @@ struct ShareRoot: View {
                 }
 
                 PrimaryButton(title: songs.count == 1 ? "Add" : "Add \(songs.count) songs",
-                              enabled: picked != nil, loading: saving) {
-                    Task { await save(songs) }
+                              enabled: picked != nil || newInSpace != nil, loading: saving) {
+                    Task { await save(songs, newName: title) }
                 }
                 .padding(.top, 4).padding(.bottom, 20)
             }
@@ -148,14 +172,29 @@ struct ShareRoot: View {
         }
     }
 
-    private func save(_ songs: [Song]) async {
-        guard let p = picked, let snap else { return }
+    /// One entry per group (for "New playlist in …").
+    private var groups: [Snapshot.Item] {
+        var seen = Set<String>(), out: [Snapshot.Item] = []
+        for p in snap?.playlists ?? [] where !seen.contains(p.zoneName) { seen.insert(p.zoneName); out.append(p) }
+        return out
+    }
+
+    private func save(_ songs: [Song], newName: String) async {
+        guard let base = newInSpace ?? picked, let snap else { return }
         saving = true
         let container = CKContainer(identifier: "iCloud.io.github.taeahn1.sharelist.data")
-        let db = p.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
-        let zone = CKRecordZone.ID(zoneName: p.zoneName, ownerName: p.ownerName)
+        let db = base.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
+        let zone = CKRecordZone.ID(zoneName: base.zoneName, ownerName: base.ownerName)
         var records: [CKRecord] = []
-        let base = -Date().timeIntervalSince1970
+        var p = base
+        if newInSpace != nil {
+            let pid = UUID().uuidString
+            let r = CKRecord(recordType: "Playlist", recordID: .init(recordName: pid, zoneID: zone))
+            r["name"] = newName; r["emoji"] = "🎵"; r["color"] = "coral"; r["createdAt"] = Date()
+            records.append(r)
+            p.id = pid
+        }
+        let basePos = -Date().timeIntervalSince1970
         for (i, s) in songs.enumerated() {
             var vid = s.youtubeVideoID
             if vid == nil, songs.count <= 5 { vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist) }
@@ -164,7 +203,7 @@ struct ShareRoot: View {
             r["artworkURL"] = s.artworkURL?.absoluteString; r["appleMusicID"] = s.appleMusicID
             r["youtubeVideoID"] = vid; r["addedBy"] = snap.myEmoji; r["addedByID"] = snap.myID
             r["note"] = songs.count == 1 ? note.trimmingCharacters(in: .whitespaces) : ""
-            r["addedAt"] = Date(); r["hearts"] = 0; r["position"] = base + Double(i) / 1000
+            r["addedAt"] = Date(); r["hearts"] = 0; r["position"] = basePos + Double(i) / 1000
             records.append(r)
         }
         _ = try? await db.modifyRecords(saving: records, deleting: [])

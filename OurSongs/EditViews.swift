@@ -155,6 +155,7 @@ struct ImportSheet: View {
 
     @State private var outcome: LinkImport.Outcome?
     @State private var picked: Set<String> = []
+    @State private var asNew = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -205,6 +206,12 @@ struct ImportSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(name).font(.ds(24, .bold)).foregroundStyle(DS.text)
                 Text("\(list.count) songs found").font(.ds(15)).foregroundStyle(DS.text3)
+                Picker("", selection: $asNew) {
+                    Text("New playlist").tag(true)
+                    Text("Add to \(playlist.name)").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .padding(.top, 12)
             }
             .padding(.horizontal, 24).padding(.top, 36).padding(.bottom, 16)
             ScrollView {
@@ -234,9 +241,17 @@ struct ImportSheet: View {
             }
             BottomCTA {
                 PrimaryButton(title: "Add \(picked.count) songs", enabled: !picked.isEmpty) {
-                    let chosen = list.filter { picked.contains($0.id) && !store.contains($0, in: playlist) }
-                    Task { for s in chosen.reversed() { await store.add(s, to: playlist, celebrate: false) } }
-                    onDone(String(localized: "Added \(chosen.count) songs")); dismiss()
+                    let make = asNew
+                    let chosen = list.filter { picked.contains($0.id) && (make || !store.contains($0, in: playlist)) }
+                    Task {
+                        var target = playlist
+                        if make, let sp = store.space(of: playlist) {
+                            target = await store.createPlaylist(in: sp, name: name, emoji: "🎵")
+                        }
+                        for s in chosen.reversed() { await store.add(s, to: target, celebrate: false) }
+                    }
+                    onDone(make ? String(localized: "Created “\(name)” with \(chosen.count) songs") : String(localized: "Added \(chosen.count) songs"))
+                    dismiss()
                 }
             }
         }

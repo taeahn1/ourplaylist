@@ -1670,6 +1670,26 @@
           }
         }
       }
+    },
+    "New playlist “%@”": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 플레이리스트 ‘%@’"
+          }
+        }
+      }
+    },
+    "Created “%@” with %lld songs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘%@’ 플레이리스트를 %lld곡으로 만들었어요"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
