@@ -57,7 +57,7 @@ final class Player {
             var items: [MusicKit.Song] = []
             for s in ordered {
                 if let id = s.appleMusicID, let hit = byID[id] { items.append(hit); continue }
-                if let hit = await Self.search(s) {
+                if let hit = await AppleMusicSync.resolve(s) {
                     items.append(hit)
                     ids[hit.id.rawValue] = s.id
                 }

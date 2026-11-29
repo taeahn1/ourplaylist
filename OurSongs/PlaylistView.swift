@@ -335,9 +335,10 @@ struct PlaylistView: View {
         syncing = true
         Task {
             do {
-                let n = try await AppleMusicSync.sync(store.songs(in: p), name: p.name)
+                let r = try await AppleMusicSync.syncDetailed(store.songs(in: p), name: p.name, key: p.id)
                 Haptic.success()
-                toast = n == 0 ? String(localized: "Ready in Apple Music") : String(localized: "Added \(n) songs to Apple Music")
+                if r.missing > 0 { toast = String(localized: "Added \(r.added) songs to Apple Music (\(r.missing) not found)") }
+                else { toast = r.added == 0 ? String(localized: "Ready in Apple Music") : String(localized: "Added \(r.added) songs to Apple Music") }
             } catch {
                 Haptic.error()
                 toast = error.localizedDescription

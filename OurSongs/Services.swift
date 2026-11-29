@@ -32,70 +32,80 @@ enum SearchService {
     }
 }
 
-/// Pushes the shared list into a library playlist on the Apple Music user's phone.
+/// Mirrors a Sharelist playlist into the user's Apple Music library.
+/// Robust to storefront differences (US IDs missing in KR etc.): per-song lookup → search fallback,
+/// one failure never stops the rest, remembers what it already added.
 enum AppleMusicSync {
+    struct Result { var added: Int; var missing: Int }
 
     enum SyncError: LocalizedError {
-        case notAuthorized
-        var errorDescription: String? { String(localized: "Allow Apple Music access in Settings") }
+        case notAuthorized, noSubscription
+        var errorDescription: String? {
+            switch self {
+            case .notAuthorized: String(localized: "Allow Apple Music access in Settings")
+            case .noSubscription: String(localized: "An Apple Music subscription is needed to save playlists")
+            }
+        }
     }
 
     @MainActor
-    static func sync(_ songs: [Song], name: String) async throws -> Int {
-        let playlistName = "\(name) · Sharelist"
+    static func sync(_ songs: [Song], name: String, key: String? = nil) async throws -> Int {
+        try await syncDetailed(songs, name: name, key: key ?? name).added
+    }
+
+    @MainActor
+    static func syncDetailed(_ songs: [Song], name: String, key: String) async throws -> Result {
         guard await MusicAuthorization.request() == .authorized else { throw SyncError.notAuthorized }
+        if let sub = try? await MusicSubscription.current, !sub.canPlayCatalogContent { throw SyncError.noSubscription }
 
-        var req = MusicLibraryRequest<MusicKit.Playlist>()
-        req.filter(text: playlistName)
-        let playlist: MusicKit.Playlist
-        if let existing = try await req.response().items.first(where: { $0.name == playlistName }) {
-            playlist = existing
-        } else {
-            playlist = try await MusicLibrary.shared.createPlaylist(name: playlistName, description: "Made together on Sharelist")
+        let title = "\(name) · Sharelist"
+        let defaults = UserDefaults.standard
+        let idKey = "am-playlist-\(key)", doneKey = "am-added-\(key)"
+        var done = Set(defaults.stringArray(forKey: doneKey) ?? [])
+
+        // Find our playlist: remembered id first, then by name; create if missing.
+        var playlist: MusicKit.Playlist?
+        if let saved = defaults.string(forKey: idKey) {
+            var req = MusicLibraryRequest<MusicKit.Playlist>()
+            req.filter(matching: \.id, equalTo: MusicItemID(saved))
+            playlist = try? await req.response().items.first
         }
+        if playlist == nil {
+            var req = MusicLibraryRequest<MusicKit.Playlist>()
+            req.filter(text: title)
+            playlist = try? await req.response().items.first { $0.name == title }
+        }
+        if playlist == nil {
+            playlist = try await MusicLibrary.shared.createPlaylist(name: title, description: "Made together on Sharelist")
+            done = []
+        }
+        guard let playlist else { return Result(added: 0, missing: songs.count) }
+        defaults.set(playlist.id.rawValue, forKey: idKey)
 
-        let detailed = try await playlist.with([.tracks])
-        let haveTitles = Set((detailed.tracks ?? []).map { "\($0.title)|\($0.artistName)" })
-
-        var added = 0
-        for s in songs.reversed() {
-            guard let id = s.appleMusicID, !haveTitles.contains("\(s.title)|\(s.artist)") else { continue }
-            let r = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, equalTo: MusicItemID(id))
-            if let item = try await r.response().items.first {
+        var added = 0, missing = 0
+        for s in songs.reversed() where !done.contains(s.id) {
+            guard let item = await resolve(s) else { missing += 1; continue }
+            do {
                 _ = try await MusicLibrary.shared.add(item, to: playlist)
                 added += 1
-            }
+                done.insert(s.id)
+                defaults.set(Array(done), forKey: doneKey)
+            } catch { missing += 1 }
         }
-        return added
-    }
-}
-
-/// YouTube's anonymous queue link: opens every song as one playlist the user can save. Max 50.
-enum YouTubeExport {
-    /// Whole list as a YouTube *Music* queue: make a temporary YouTube list (TLGG…),
-    /// then open it on music.youtube.com so the YouTube Music app plays it.
-    static func musicQueueURL(_ songs: [Song]) async -> URL {
-        let ids = Array(songs.compactMap(\.youtubeVideoID).prefix(50))
-        guard let first = ids.first else { return songs.first?.url(for: .youtube) ?? URL(string: "https://music.youtube.com")! }
-        if ids.count > 1, let u = URL(string: "https://www.youtube.com/watch_videos?video_ids=" + ids.joined(separator: ",")) {
-            var req = URLRequest(url: u)
-            req.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
-            req.httpMethod = "HEAD"
-            if let (_, resp) = try? await URLSession.shared.data(for: req),
-               let final = resp.url, let list = URLComponents(url: final, resolvingAgainstBaseURL: false)?
-                   .queryItems?.first(where: { $0.name == "list" })?.value,
-               let m = URL(string: "https://music.youtube.com/watch?v=\(first)&list=\(list)") {
-                return m
-            }
-        }
-        return URL(string: "https://music.youtube.com/watch?v=\(first)")!
+        return Result(added: added, missing: missing)
     }
 
-    static func queueURL(_ songs: [Song]) -> URL {
-        let ids = songs.compactMap(\.youtubeVideoID).prefix(50)
-        if ids.count == 1, let u = URL(string: "https://music.youtube.com/watch?v=\(ids[ids.startIndex])") { return u }
-        if !ids.isEmpty, let u = URL(string: "https://www.youtube.com/watch_videos?video_ids=" + ids.joined(separator: ",")) { return u }
-        return songs.first?.url(for: .youtube) ?? URL(string: "https://music.youtube.com")!
+    /// Catalog song for this Sharelist song in the user's own storefront.
+    static func resolve(_ s: Song) async -> MusicKit.Song? {
+        if let id = s.appleMusicID {
+            let r = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, equalTo: MusicItemID(id))
+            if let hit = try? await r.response().items.first { return hit }
+        }
+        var q = MusicCatalogSearchRequest(term: "\(s.title) \(s.artist)", types: [MusicKit.Song.self])
+        q.limit = 5
+        guard let hits = try? await q.response().songs else { return nil }
+        let t = s.title.lowercased()
+        return hits.first { $0.title.lowercased() == t } ?? hits.first
     }
 }
 
@@ -232,5 +242,28 @@ enum YouTubeLookup {
               let r = html.range(of: #""videoId":"([A-Za-z0-9_-]{11})""#, options: .regularExpression) else { return nil }
         let m = String(html[r])
         return String(m.dropFirst(11).prefix(11))
+    }
+}
+
+// MARK: - YouTube Music queue
+
+enum YouTubeExport {
+    /// Whole list as a YouTube *Music* queue: make a temporary YouTube list (TLGG…),
+    /// then open it on music.youtube.com so the YouTube Music app plays it.
+    static func musicQueueURL(_ songs: [Song]) async -> URL {
+        let ids = Array(songs.compactMap(\.youtubeVideoID).prefix(50))
+        guard let first = ids.first else { return songs.first?.url(for: .youtube) ?? URL(string: "https://music.youtube.com")! }
+        if ids.count > 1, let u = URL(string: "https://www.youtube.com/watch_videos?video_ids=" + ids.joined(separator: ",")) {
+            var req = URLRequest(url: u)
+            req.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
+            req.httpMethod = "HEAD"
+            if let (_, resp) = try? await URLSession.shared.data(for: req),
+               let final = resp.url, let list = URLComponents(url: final, resolvingAgainstBaseURL: false)?
+                   .queryItems?.first(where: { $0.name == "list" })?.value,
+               let m = URL(string: "https://music.youtube.com/watch?v=\(first)&list=\(list)") {
+                return m
+            }
+        }
+        return URL(string: "https://music.youtube.com/watch?v=\(first)")!
     }
 }

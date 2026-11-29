@@ -179,7 +179,7 @@ final class Store {
         for p in playlists {
             let list = songs(in: p)
             guard !list.isEmpty, amSyncedCounts[p.id] != list.count else { continue }
-            if (try? await AppleMusicSync.sync(list, name: p.name)) != nil { amSyncedCounts[p.id] = list.count }
+            if (try? await AppleMusicSync.sync(list, name: p.name, key: p.id)) != nil { amSyncedCounts[p.id] = list.count }
         }
     }
 

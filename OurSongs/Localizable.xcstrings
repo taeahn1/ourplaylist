@@ -1520,6 +1520,26 @@
           }
         }
       }
+    },
+    "Added %lld songs to Apple Music (%lld not found)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music에 %lld곡을 담았어요 (%lld곡은 찾지 못했어요)"
+          }
+        }
+      }
+    },
+    "An Apple Music subscription is needed to save playlists": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이리스트를 저장하려면 Apple Music 구독이 필요해요"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
