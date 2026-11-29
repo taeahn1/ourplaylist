@@ -134,15 +134,10 @@ struct Artwork: View {
     var size: CGFloat = 52
     var radius: CGFloat = 12
     var body: some View {
-        AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-            switch phase {
-            case .success(let img): img.resizable().scaledToFill().transition(.opacity)
-            default:
-                ZStack {
-                    DS.fill
-                    Image(systemName: "music.note").font(.system(size: size * 0.36, weight: .semibold)).foregroundStyle(DS.text3)
-                }
-            }
+        ZStack {
+            DS.fill
+            Image(systemName: "music.note").font(.system(size: size * 0.36, weight: .semibold)).foregroundStyle(DS.text3)
+            if let url { RemoteImage(url: url) }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))

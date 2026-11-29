@@ -99,6 +99,8 @@ final class Store {
     // MARK: Load
 
     @ObservationIgnored private var lastLoad = Date.distantPast
+    /// Records created on this phone that the server hasn't confirmed yet (kept across reloads, retried).
+    @ObservationIgnored private var pendingIDs: Set<String> = []
     @ObservationIgnored private var lastAMSync = Date.distantPast
     @ObservationIgnored private var amSyncedCounts: [String: Int] = [:]
 
@@ -119,13 +121,21 @@ final class Store {
         if myID.isEmpty { await resolveMyID() }
         var newSpaces: [Space] = [], newPlaylists: [Playlist] = [], newSongs: [Song] = [], newLikes: [Like] = []
         var newPeople: [String: Person] = [:]
+        var failedZones: Set<String> = []
         for (db, owner) in [(privateDB, true), (sharedDB, false)] {
             guard let zones = try? await db.allRecordZones() else { continue }
             for zone in zones where zone.zoneID.zoneName != CKRecordZone.ID.defaultZoneName {
-                guard let changes = try? await db.recordZoneChanges(inZoneWith: zone.zoneID, since: nil) else { continue }
+                // Page through ALL changes (a single call only returns the first batch).
+                var records: [CKRecord] = [], token: CKServerChangeToken? = nil, ok = true
+                while true {
+                    guard let ch = try? await db.recordZoneChanges(inZoneWith: zone.zoneID, since: token) else { ok = false; break }
+                    records += ch.modificationResultsByID.values.compactMap { try? $0.get().record }
+                    token = ch.changeToken
+                    if !ch.moreComing { break }
+                }
+                if !ok { failedZones.insert(zone.zoneID.zoneName); if records.isEmpty { continue } }
                 var space = Space(id: zone.zoneID.zoneName, name: "Shared", emoji: "💕", isOwner: owner, zoneID: zone.zoneID)
-                for (_, result) in changes.modificationResultsByID {
-                    guard let rec = try? result.get().record else { continue }
+                for rec in records {
                     switch rec.recordType {
                     case "Space":
                         space.name = rec["name"] as? String ?? space.name
@@ -159,6 +169,16 @@ final class Store {
                 newSpaces.append(space)
             }
         }
+        // Never drop local data the server didn't return: unconfirmed adds, or zones that failed to load.
+        let loadedSpaceIDs = Set(newSpaces.map(\.id))
+        for sp in spaces where failedZones.contains(sp.id) && !loadedSpaceIDs.contains(sp.id) { newSpaces.append(sp) }
+        let partial = failedZones
+        let serverPL = Set(newPlaylists.map(\.id))
+        newPlaylists += playlists.filter { !serverPL.contains($0.id) && (partial.contains($0.spaceID) || pendingIDs.contains($0.id)) }
+        let serverSongs = Set(newSongs.map(\.id))
+        let plSpace = Dictionary(playlists.map { ($0.id, $0.spaceID) }, uniquingKeysWith: { a, _ in a })
+        newSongs += songs.filter { !serverSongs.contains($0.id) &&
+            (pendingIDs.contains($0.id) || partial.contains(plSpace[$0.playlistID] ?? "")) }
         spaces = newSpaces.sorted { $0.createdAt < $1.createdAt }
         let oldSongs = Set(songs.map(\.id)), oldLikes = Set(likes.map(\.id))
         playlists = newPlaylists
@@ -169,6 +189,7 @@ final class Store {
         await ensureMyProfile()
         announceReady = true
         writeSnapshot()
+        await retryPending()
         await autoSyncAppleMusic()
         await fillYouTubeIDs()
     }
@@ -177,11 +198,11 @@ final class Store {
     func fillYouTubeIDs(limit: Int = 25) async {
         guard !demo else { return }
         // v2: re-pick official audio once for songs matched by the old "first result" logic.
-        var redone = Set(UserDefaults.standard.stringArray(forKey: "ytOfficialV2") ?? [])
+        var redone = Set(UserDefaults.standard.stringArray(forKey: "ytTopV3") ?? [])
         let todo = songs.filter { $0.youtubeVideoID == nil || !redone.contains($0.id) }
         for s in todo.prefix(limit) {
             redone.insert(s.id)
-            UserDefaults.standard.set(Array(redone), forKey: "ytOfficialV2")
+            UserDefaults.standard.set(Array(redone), forKey: "ytTopV3")
             guard let vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist),
                   let i = songs.firstIndex(where: { $0.id == s.id }) else { continue }
             guard songs[i].youtubeVideoID != vid else { continue }
@@ -223,8 +244,10 @@ final class Store {
     private static func persistCover(_ asset: CKAsset?, id: String) -> URL? {
         guard let src = asset?.fileURL else { return nil }
         let dst = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("cover-\(id).jpg")
-        try? FileManager.default.removeItem(at: dst)
-        try? FileManager.default.copyItem(at: src, to: dst)
+        guard let data = try? Data(contentsOf: src), !data.isEmpty else {
+            return FileManager.default.fileExists(atPath: dst.path) ? dst : nil
+        }
+        if (try? Data(contentsOf: dst)) != data { try? data.write(to: dst, options: .atomic); ImageCache.forget(dst) }
         return dst
     }
 
@@ -252,7 +275,8 @@ final class Store {
         let p = Playlist(spaceID: space.id, name: name, emoji: emoji, color: color)
         playlists.append(p)
         guard !demo, let zoneID = space.zoneID else { return p }
-        await save(playlistRecord(p, zoneID: zoneID), in: space)
+        pendingIDs.insert(p.id)
+        if await save(playlistRecord(p, zoneID: zoneID), in: space) { pendingIDs.remove(p.id) }
         return p
     }
 
@@ -318,15 +342,18 @@ final class Store {
         s.addedAt = .now
         s.position = (songs(in: playlist).first?.position ?? 0) - 1   // newest on top
         songs.append(s)
+        pendingIDs.insert(s.id)
         lastPlaylistID = playlist.id
         let n = songs(in: playlist).count
         if celebrate, [10, 25, 50, 100, 200].contains(n) { celebration = n }
         guard !demo, let space = space(of: playlist), let zoneID = space.zoneID else { return }
-        if s.youtubeVideoID == nil, let vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist) {
-            s.youtubeVideoID = vid
-            if let i = songs.firstIndex(where: { $0.id == s.id }) { songs[i].youtubeVideoID = vid }
+        // Save first so it's on the server right away; fill the YouTube ID afterwards.
+        if await save(record(for: s, zoneID: zoneID), in: space) { pendingIDs.remove(s.id) }
+        if s.youtubeVideoID == nil, let vid = await YouTubeLookup.videoID(title: s.title, artist: s.artist),
+           let i = songs.firstIndex(where: { $0.id == s.id }) {
+            songs[i].youtubeVideoID = vid
+            await save(record(for: songs[i], zoneID: zoneID), in: space, overwrite: true)
         }
-        await save(record(for: s, zoneID: zoneID), in: space)
     }
 
     func remove(_ song: Song) async {
@@ -457,11 +484,34 @@ final class Store {
     }
     func db(for space: Space) -> CKDatabase { space.isOwner ? privateDB : sharedDB }
 
-    func save(_ r: CKRecord, in space: Space, overwrite: Bool = false) async {
-        do {
-            _ = try await db(for: space).modifyRecords(saving: [r], deleting: [],
-                                                       savePolicy: overwrite ? .allKeys : .ifServerRecordUnchanged)
-        } catch { banner = "Couldn’t sync. We’ll keep it on this phone." }
+    @discardableResult
+    func save(_ r: CKRecord, in space: Space, overwrite: Bool = false) async -> Bool {
+        for attempt in 0..<3 {
+            do {
+                let res = try await db(for: space).modifyRecords(saving: [r], deleting: [], savePolicy: .allKeys)
+                if let e = res.saveResults[r.recordID], case .failure(let err) = e { throw err }
+                return true
+            } catch {
+                let ck = error as? CKError
+                if attempt < 2, ck?.code != .permissionFailure {
+                    try? await Task.sleep(for: .seconds(ck?.retryAfterSeconds ?? Double(attempt + 1)))
+                    continue
+                }
+                banner = String(localized: "Couldn’t sync. We’ll keep it on this phone.")
+            }
+        }
+        return false
+    }
+
+    /// Retry anything the server hasn't confirmed yet (runs on every load).
+    private func retryPending() async {
+        for id in pendingIDs {
+            if let p = playlists.first(where: { $0.id == id }), let sp = space(of: p), let z = sp.zoneID {
+                if await save(playlistRecord(p, zoneID: z), in: sp) { pendingIDs.remove(id) }
+            } else if let s = songs.first(where: { $0.id == id }), let sp = spaceOf(s), let z = sp.zoneID {
+                if await save(record(for: s, zoneID: z), in: sp) { pendingIDs.remove(id) }
+            } else { pendingIDs.remove(id) }
+        }
     }
 
     private func record(for s: Song, zoneID: CKRecordZone.ID) -> CKRecord {

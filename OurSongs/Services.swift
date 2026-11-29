@@ -402,7 +402,8 @@ enum YouTubeLookup {
 
     /// Prefer the official audio track (Topic channel / "Official Audio" / artist channel) over MVs, lyrics, covers.
     static func videoID(title: String, artist: String) async -> String? {
-        let q = "\(artist) \(title) official audio".trimmingCharacters(in: .whitespaces)
+        // Same as typing "title artist" into search and taking the top hit.
+        let q = "\(title) \(artist)".trimmingCharacters(in: .whitespaces)
         var c = URLComponents(string: "https://www.youtube.com/results")!
         c.queryItems = [.init(name: "search_query", value: q)]
         var req = URLRequest(url: c.url!)
@@ -417,10 +418,7 @@ enum YouTubeLookup {
             guard let r = html.range(of: #""videoId":"([A-Za-z0-9_-]{11})""#, options: .regularExpression) else { return nil }
             return String(String(html[r]).dropFirst(11).prefix(11))
         }
-        let best = candidates.prefix(10).enumerated().max { a, b in
-            score(a.element, artist: artist, title: title, rank: a.offset) < score(b.element, artist: artist, title: title, rank: b.offset)
-        }
-        return best?.element.id
+        return candidates.first?.id
     }
 
     struct Candidate { let id: String; let title: String; let channel: String }
