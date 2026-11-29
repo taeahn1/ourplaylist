@@ -341,18 +341,66 @@ enum LinkImport {
 // MARK: - YouTube video IDs (no API key): first result of YouTube search, cached on the song.
 
 enum YouTubeLookup {
+    private static let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+    private static let bad = ["lyric", "live", "cover", "reaction", "karaoke", "m/v", " mv", "가사", "해석", "커버", "라이브",
+                              "instrumental", "sped up", "slowed", "remix", "1 hour", "8d", "fancam", "직캠"]
+
+    /// Prefer the official audio track (Topic channel / "Official Audio" / artist channel) over MVs, lyrics, covers.
     static func videoID(title: String, artist: String) async -> String? {
-        let q = "\(artist) \(title)".trimmingCharacters(in: .whitespaces)
+        let q = "\(artist) \(title) official audio".trimmingCharacters(in: .whitespaces)
         var c = URLComponents(string: "https://www.youtube.com/results")!
         c.queryItems = [.init(name: "search_query", value: q)]
         var req = URLRequest(url: c.url!)
-        req.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
+        req.setValue(ua, forHTTPHeaderField: "User-Agent")
         req.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
         guard let (d, _) = try? await URLSession.shared.data(for: req),
-              let html = String(data: d, encoding: .utf8),
-              let r = html.range(of: #""videoId":"([A-Za-z0-9_-]{11})""#, options: .regularExpression) else { return nil }
-        let m = String(html[r])
-        return String(m.dropFirst(11).prefix(11))
+              let html = String(data: d, encoding: .utf8) else { return nil }
+
+        let candidates = parse(html)
+        guard !candidates.isEmpty else {
+            // Page format changed → old behaviour: first video on the page.
+            guard let r = html.range(of: #""videoId":"([A-Za-z0-9_-]{11})""#, options: .regularExpression) else { return nil }
+            return String(String(html[r]).dropFirst(11).prefix(11))
+        }
+        let best = candidates.prefix(10).enumerated().max { a, b in
+            score(a.element, artist: artist, title: title, rank: a.offset) < score(b.element, artist: artist, title: title, rank: b.offset)
+        }
+        return best?.element.id
+    }
+
+    struct Candidate { let id: String; let title: String; let channel: String }
+
+    private static func score(_ c: Candidate, artist: String, title: String, rank: Int) -> Double {
+        let t = c.title.lowercased(), ch = c.channel.lowercased(), want = title.lowercased()
+        var s = -Double(rank) * 0.5
+        if ch.hasSuffix(" - topic") { s += 10 }
+        if t.contains("official audio") || t.contains("(audio)") || t.contains("[audio]") { s += 6 }
+        let a = artist.lowercased().replacingOccurrences(of: " ", with: "")
+        if !a.isEmpty, ch.replacingOccurrences(of: " ", with: "").contains(a) || ch.contains("vevo") { s += 4 }
+        if t.contains(want) { s += 2 }
+        for b in bad where t.contains(b) && !want.contains(b) { s -= 6 }
+        if t.contains("official music video") || t.contains("official video") { s -= 2 }
+        return s
+    }
+
+    private static func parse(_ html: String) -> [Candidate] {
+        guard let r = html.range(of: #"var ytInitialData = (\{.*?\});</script>"#, options: .regularExpression) else { return [] }
+        let raw = String(html[r]).dropFirst("var ytInitialData = ".count).dropLast(";</script>".count)
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) else { return [] }
+        var out: [Candidate] = []
+        func text(_ any: Any?) -> String {
+            ((any as? [String: Any])?["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
+        }
+        func walk(_ o: Any) {
+            if let d = o as? [String: Any] {
+                if let v = d["videoRenderer"] as? [String: Any], let id = v["videoId"] as? String {
+                    out.append(Candidate(id: id, title: text(v["title"]), channel: text(v["ownerText"])))
+                }
+                for x in d.values { walk(x) }
+            } else if let a = o as? [Any] { for x in a { walk(x) } }
+        }
+        walk(obj)
+        return out
     }
 }
 
